@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Eiliq in numbers</title><link rel="icon" href="assets/tray@2x.png">
+<style>
+@font-face{font-family:Unbounded;src:url(web/unbounded.woff2) format("woff2");font-weight:200 900}
+body{margin:0;background:#fff4e9;color:#2a0d08;font:500 17px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:clamp(24px,5vw,64px)}
+h1{font:700 clamp(28px,4.4vw,52px)/1.1 Unbounded,sans-serif;letter-spacing:-.045em;margin:0 0 8px}h2{font:600 20px Unbounded,sans-serif;letter-spacing:-.03em;margin:0 0 8px}p{margin:0 0 36px;max-width:62ch}
+.big{display:flex;flex-wrap:wrap;gap:20px 64px;margin-bottom:52px}.big b{display:block;font:700 clamp(40px,6vw,72px)/1.1 Unbounded,sans-serif;letter-spacing:-.05em;color:#0a37c9}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:40px 48px}table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid #ecd6c4}td+td{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+</style></head><body><main><h1>Eiliq in numbers</h1><p id="s" role="status">Loading. The counter allows 30 questions per 10 seconds, so the last lists take a while.</p>
+<div class="big" id="big"></div><div class="cols" id="cols"></div></main>
+<script type="module">
+import { API, SPACE, SOURCES, day } from './web/stats.js';
+const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)); let asked = 0, failed = 0;
+async function get(k) { if (++asked % 26 === 0) await wait(10500); for (let i = 0; i < 2; i++) { try { const r = await fetch(`${API}/get/${SPACE}/${k}`); if (r.status === 404) return 0; if (r.ok) return (await r.json()).value; } catch {} await wait(10500); } failed++; return null; }
+const show = v => v === null ? 'no answer' : v.toLocaleString('en');
+const big = (name, v) => { const d = document.createElement('div'), b = document.createElement('b'); b.textContent = show(v); d.append(b, name); $('#big').append(d); };
+const table = (title, rows) => { const d = document.createElement('section'), h = document.createElement('h2'), t = document.createElement('table'); h.textContent = title; for (const [a, v] of rows) { const r = t.insertRow(); r.insertCell().textContent = a; r.insertCell().textContent = show(v); } if (!rows.length) t.insertRow().insertCell().textContent = 'Nothing yet'; d.append(h, t); $('#cols').append(d); };
+const list = async (title, prefix, names) => { const o = []; for (const n of names) o.push([n, await get(prefix + n)]); table(title, o.filter(r => r[1] !== 0).sort((a, b) => b[1] - a[1])); };
+big('page visits', await get('visit'));
+try { const r = await (await fetch('https://api.github.com/repos/JasurMacrossoft/eiliq/releases')).json(); big('installer downloads', r.flatMap(x => x.assets).filter(a => a.name.endsWith('.exe')).reduce((s, a) => s + a.download_count, 0)); const g = await (await fetch('https://api.github.com/repos/JasurMacrossoft/eiliq')).json(); big('GitHub stars', g.stargazers_count); } catch { big('GitHub', null); }
+const days = []; for (let i = 0; i < 7; i++) { const d = day(i); days.push([`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`, await get('visit-' + d)]); } table('Visits by day (UTC)', days);
+table('What people did', [['Clicked download', await get('download')], ['Opened GitHub', await get('github')], ['Touched the robot', await get('touched-robot')], ['Played the beat', await get('play-beat')], ['Played their own song', await get('play-own-song')]]);
+await list('Where they came from', 'from-', ['direct', ...Object.keys(SOURCES), 'other']);
+await list('Dances', 'dance-', 'jamal lazgi griddy floss gangnam macarena apt shuffle dab robot headbang mosh salsa dembow fever swing waltz skank jungle wobble pump bounce clap float'.split(' '));
+await list('Commands', '', 'try-fly try-ball try-butterfly try-spin say-come say-follow say-stay say-jump say-spin say-fly say-hide say-sleep say-wake say-wave say-time say-praise say-love say-song say-ball'.split(' '));
+$('#s').textContent = failed ? 'Some numbers did not load. Reload in a minute.' : 'Counted anonymously, one per action per visit. Anyone can see these numbers.';
+</script></body></html>

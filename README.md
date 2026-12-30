@@ -47,7 +47,7 @@ You can also call it “Eiliq”. In Uzbek: “Eylik, raqsga tush”. A double c
 
 ## Private by design
 
-Speech, tempo and genre are all recognised on your computer. No audio is uploaded and there is no account. For notifications it uses the name of the app, never the text of the message. The microphone is off until you turn it on.
+Speech, tempo and genre are all recognised on your computer. No audio is uploaded and there is no account. For notifications it uses the name of the app, never the text of the message. The microphone is off until you turn it on. The app has no analytics; only the browser demo counts visits, anonymously and without cookies.
 
 ## Install
 

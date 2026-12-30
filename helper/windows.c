@@ -37,7 +37,8 @@ int main(void) {
             int W = a.width, H = a.height; long *f = get(w, "_NET_FRAME_EXTENTS", &k), *g; if (k == 4) { x -= f[0]; y -= f[2]; W += f[0] + f[1]; H += f[2] + f[3]; } if (f) XFree(f);
             g = get(w, "_GTK_FRAME_EXTENTS", &k); if (k == 4) { x += g[0]; y += g[2]; W -= g[0] + g[1]; H -= g[2] + g[3]; } if (g) XFree(g);
             XClassHint h = {0}; XGetClassHint(d, w, &h); char cls[120]; snprintf(cls, sizeof cls, "%s", h.res_class ? h.res_class : ""); for (char *p = cls; *p; p++) if (*p < 32) *p = ' ';
-            if (h.res_name) XFree(h.res_name); if (h.res_class) XFree(h.res_class);
+            if (h.res_name) XFree(h.res_name);
+            if (h.res_class) XFree(h.res_class);
             if (o < sizeof out - 400) o += (size_t)snprintf(out + o, sizeof out - o, "%lu\t%d\t%d\t%d\t%d\t%d\t%d\t%ld\t%s\n", w, x, y, W, H, has(w, "_NET_WM_WINDOW_TYPE", "_NET_WM_WINDOW_TYPE_DOCK"), has(w, "_NET_WM_STATE", "_NET_WM_STATE_FULLSCREEN"), one(w, "_NET_WM_PID", 0), cls);
         }
         if (l) XFree(l);

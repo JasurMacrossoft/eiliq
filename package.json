@@ -106,7 +106,8 @@
       "executableName": "eiliq",
       "maintainer": "JasurMacrossoft",
       "synopsis": "A desktop robot that dances to your music",
-      "artifactName": "Eiliq-linux-${arch}.${ext}"
+      "artifactName": "Eiliq-linux-${arch}.${ext}",
+      "syncDesktopName": true
     },
     "deb": {
       "appArmorProfile": "build/apparmor-profile",
@@ -128,5 +129,6 @@
     }
   },
   "repository": "github:JasurMacrossoft/eiliq",
-  "homepage": "https://jasurmacrossoft.github.io/eiliq/"
+  "homepage": "https://jasurmacrossoft.github.io/eiliq/",
+  "desktopName": "eiliq.desktop"
 }

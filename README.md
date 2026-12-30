@@ -1,8 +1,8 @@
 <p align="center"><a href="https://jasurmacrossoft.github.io/eiliq/"><img src="media/hero.webp" width="100%" alt="Eiliq, a small white robot with glowing blue eyes, dancing on top of its own name"></a></p>
 
-<h3 align="center">A little 3D robot that lives on your Windows desktop.<br>It hears your music, finds the beat and dances.</h3>
+<h3 align="center">A little 3D robot that lives on your Windows or Linux desktop.<br>It hears your music, finds the beat and dances.</h3>
 
-<p align="center"><a href="https://jasurmacrossoft.github.io/eiliq/"><b>Play with it in your browser</b></a> &nbsp;·&nbsp; <a href="https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-Setup.exe"><b>Download for Windows</b></a> &nbsp;·&nbsp; <a href="https://github.com/JasurMacrossoft/eiliq/raw/main/media/trailer.mp4">Watch the trailer (sound on)</a></p>
+<p align="center"><a href="https://jasurmacrossoft.github.io/eiliq/"><b>Play with it in your browser</b></a> &nbsp;·&nbsp; <a href="https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-Setup.exe"><b>Download for Windows</b></a> &nbsp;·&nbsp; <a href="#install"><b>Linux</b></a> &nbsp;·&nbsp; <a href="https://github.com/JasurMacrossoft/eiliq/raw/main/media/trailer.mp4">Watch the trailer (sound on)</a></p>
 
 ## It dances to whatever you play
 
@@ -65,7 +65,24 @@ Speech, tempo and genre are all recognised on your computer. No audio is uploade
 
 ## Install
 
-[Download Eiliq-Setup.exe](https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-Setup.exe) and run it. Windows 10 or 11, 64-bit. The installer is not code-signed, so SmartScreen may show a warning: choose **More info**, then **Run anyway**. Eiliq starts with Windows; you can switch that off in its settings.
+**Windows 10 or 11, 64-bit.** [Download Eiliq-Setup.exe](https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-Setup.exe) and run it. The installer is not code-signed, so SmartScreen may show a warning: choose **More info**, then **Run anyway**. 
+
+**Ubuntu, Debian, Mint, 64-bit.** [Download the .deb](https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-linux-amd64.deb), then:
+
+```sh
+sudo apt install ./Eiliq-linux-amd64.deb
+```
+
+**Other Linux, 64-bit.** [Download the AppImage](https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-linux-x86_64.AppImage), make it executable and run it. It needs FUSE, and `parec`, `pactl`, `dbus-monitor` and `dbus-send` for music and notifications; most desktops have them.
+
+Eiliq starts with your computer; you can switch that off in its settings.
+
+### On Linux
+
+- It runs best in an X11 session. On Wayland it runs through XWayland, so it only notices windows and cursor movement of X11 apps, and it cannot take screenshots.
+- It points at the window of the app that called you, not at the icon in the dock.
+- The Linux version is new and was tested on Ubuntu 24.04 in a virtual desktop, not yet on many real ones. If something is off, please open an issue.
+
 
 ## Good to know
 
@@ -76,15 +93,15 @@ Speech, tempo and genre are all recognised on your computer. No audio is uploade
 
 ## Build it yourself
 
-You need Node.js 22+ and the .NET SDK.
+You need Node.js 22+, and the .NET SDK on Windows or `gcc`, `libx11-dev` and `unzip` on Linux.
 
 ```sh
 git clone https://github.com/JasurMacrossoft/eiliq && cd eiliq
 npm install
 npm run setup    # downloads the offline speech models, about 90 MB
-npm run helper   # builds the small Windows helper
-npm start
-npm run dist     # makes the installer
+npm run helper   # builds the small native helper
+npm start        # on Linux: npm run start:linux
+npm run dist     # makes the installer for your system
 npm run demo     # the browser version, on http://127.0.0.1:8080
 ```
 
@@ -97,7 +114,8 @@ npm run demo     # the browser version, on http://127.0.0.1:8080
 | `renderer/wardrobe.js`, `look.js`, `clothes.js` | colours, clothes and hats |
 | `renderer/buddies.js`, `band.js` | the band |
 | `renderer/commands.js` | voice commands; add your language here |
-| `helper/` | C# helper: windows, notifications, speaker audio |
+| `helper/` | native helpers: C# for Windows, C for Linux, Swift for macOS (written, not built or tested yet) |
+| `os/linux.js` | notifications, players and speaker audio on Linux |
 | `web/`, `index.html` | the browser demo |
 
 Eiliq is released under the [MIT licence](LICENSE). It is built with Electron, three.js, Vosk, YAMNet and ONNX Runtime; their licences are in [THIRD-PARTY.txt](THIRD-PARTY.txt).

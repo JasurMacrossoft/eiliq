@@ -1,7 +1,7 @@
 name: build
 on:
   push:
-    branches: [main, desktop-ports]
+    branches: [desktop-ports]
     paths-ignore: ['media/**', 'web/**', '*.md', '*.html']
   workflow_dispatch:
 permissions:

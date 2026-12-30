@@ -8,6 +8,7 @@ if (TEST) app.setPath('userData', path.join(app.getPath('temp'), 'eiliq-test-' +
 if (!TEST && !app.requestSingleInstanceLock()) { app.quit(); return; }
 app.setAppUserModelId('uz.eiliq.desktop');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+if (LINUX) app.commandLine.appendSwitch('ignore-gpu-blocklist');   // without WebGL there is no robot at all, so software rendering is better than nothing
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 
 // ---------- config ----------

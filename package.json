@@ -1,7 +1,7 @@
 {
   "name": "eiliq",
   "productName": "Eiliq",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "A little 3D robot that lives on your Windows desktop and dances to your music",
   "main": "main.js",
   "author": "Jasurbek Nurgiljonov",

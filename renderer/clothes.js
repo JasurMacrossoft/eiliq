@@ -4,21 +4,21 @@ import { bodyR, headR, BZ } from './robot.js';
 const { sin, cos, abs, min, max, PI, pow, sqrt } = Math, lerp = (a, b, t) => a + (b - a) * t, V = (x, y, z) => new THREE.Vector3(x, y, z), step = (a, b, v) => { const t = max(0, min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // ---------- making cloth ----------
-function sheet(nu, nv, fn, su = 1, sv = 1) {                     // fn(u, v) -> point; uv is scaled to units of length
+export function sheet(nu, nv, fn, su = 1, sv = 1) {                     // fn(u, v) -> point; uv is scaled to units of length
   const pos = [], uv = [], idx = [], W = nu + 1; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = fn(i / nu, j / nv); pos.push(p.x, p.y, p.z); uv.push(i / nu * su, j / nv * sv); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   const n = g.attributes.normal, p = g.attributes.position; for (let j = 0; j <= nv; j++) { const a = j * W, b = a + nu; if (abs(p.getX(a) - p.getX(b)) + abs(p.getY(a) - p.getY(b)) + abs(p.getZ(a) - p.getZ(b)) < 1e-3) { const q = V(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, q.x, q.y, q.z); n.setXYZ(b, q.x, q.y, q.z); } }
   return g;
 }
-const pic = (w, h, draw, ru = 1, rv = 1, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ru, rv); t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+export const pic = (w, h, draw, ru = 1, rv = 1, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ru, rv); t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const cloth = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .92, side: THREE.DoubleSide, ...o });
 const mesh = (g, m, parent) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; parent?.add(o); return o; };
 const tube = (pts, r, m, parent, closed = false, n = 60) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), n, r, 10, closed), m, parent);
 const tint = (hex, k) => { const c = new THREE.Color(hex); return k > 0 ? c.lerp(new THREE.Color(0xffffff), k) : c.multiplyScalar(1 + k); };
 
 const LAYERS = 20;
-function fur(g, color, len = .5, density = 5, droop = .25) {     // shell fur: the same skin many times, each layer keeps fewer hairs
+export function fur(g, color, len = .5, density = 5, droop = .25) {     // shell fur: the same skin many times, each layer keeps fewer hairs
   const m = new THREE.MeshStandardMaterial({ color, roughness: 1, side: THREE.DoubleSide });
   m.onBeforeCompile = s => {
     s.uniforms.uLen = { value: len }; s.uniforms.uDen = { value: density }; s.uniforms.uDroop = { value: droop };
@@ -53,6 +53,10 @@ function collar(y, r, thick, gap = 0, lift = 0, su = 20) {       // ring around 
 const ribs = (n, k = 1) => pic(64, 8, (c, w, h) => { for (let x = 0; x < w; x++) { const v = 128 + 127 * sin(x / w * 2 * PI); c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(x, 0, 1, h); } }, n, k, false);
 const weave = (ru, rv) => pic(64, 64, (c, w, h) => { c.fillStyle = '#888'; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = 90 + Math.random() * 90 | 0; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1); } }, ru, rv, false);
 
+export const ikat = (base, ru, rv) => pic(256, 256, (c, w, h) => {   // adras: blurred, feathered lozenges in bright columns
+      const C = [base, '#1f7a5c', base, '#12306e'], F = ['#ffd257', '#ffffff', '#4fd0c0', '#ff9a3d']; for (let i = 0; i < 4; i++) { c.fillStyle = C[i]; c.fillRect(i * 64, 0, 64, h); }
+      for (let i = 0; i < 4; i++) for (let y = 0; y < h; y += 2) { const ph = (y / 128 + (i % 2) * .5) % 1, d = abs(ph - .5) * 2, f = Math.random() * 5, W = max(0, (1 - d) * 30 - 3 + f), I = max(0, (1 - d) * 30 - 14 + f), K = max(0, (1 - d) * 30 - 22 + f); for (const [r, s] of [[W, F[i]], [I, C[(i + 1) % 4]], [K, F[(i + 2) % 4]]]) { c.fillStyle = s; c.fillRect(i * 64 + 32 - r, y, r * 2, 2); } }
+      c.fillStyle = '#1a0a12'; for (let i = 0; i < 4; i++) c.fillRect(i * 64 - 1, 0, 3, h); }, ru, rv);
 const wearable = (torso, arm) => ({ torso, arm });
 export const OUTFITS = {
   fur: { make(col) {
@@ -75,14 +79,11 @@ export const OUTFITS = {
     return wearable(G, () => { const A = new THREE.Group(), s = sleeve(.74, .12, t => q(t / .74, 5) * .75 * step(0, .1, t)); mesh(s.g, m.clone(), A); mesh(band(s.at, .72, .80, .08, 1), cloth(0x20232c, { bumpMap: ribs(34), bumpScale: 3 }), A); return A; });
   } },
   chapan: { make(col) {
-    const base = '#' + new THREE.Color(col ?? 0xb3164a).getHexString(), G = new THREE.Group(), ikat = (ru, rv) => pic(256, 256, (c, w, h) => {   // adras: blurred, feathered lozenges in bright columns
-      const C = [base, '#1f7a5c', base, '#12306e'], F = ['#ffd257', '#ffffff', '#4fd0c0', '#ff9a3d']; for (let i = 0; i < 4; i++) { c.fillStyle = C[i]; c.fillRect(i * 64, 0, 64, h); }
-      for (let i = 0; i < 4; i++) for (let y = 0; y < h; y += 2) { const ph = (y / 128 + (i % 2) * .5) % 1, d = abs(ph - .5) * 2, f = Math.random() * 5, W = max(0, (1 - d) * 30 - 3 + f), I = max(0, (1 - d) * 30 - 14 + f), K = max(0, (1 - d) * 30 - 22 + f); for (const [r, s] of [[W, F[i]], [I, C[(i + 1) % 4]], [K, F[(i + 2) % 4]]]) { c.fillStyle = s; c.fillRect(i * 64 + 32 - r, y, r * 2, 2); } }
-      c.fillStyle = '#1a0a12'; for (let i = 0; i < 4; i++) c.fillRect(i * 64 - 1, 0, 3, h); }, ru, rv);
-    const open = t => .10 + .10 * step(.45, 0, t) + .42 * step(.52, 1, t), k = coat({ hem: -7.7, off: .38, flare: 3.72, open, su: 1, sv: 1, shape: (a, t) => .07 * sin(a * 9) * step(.5, 1, t) }), m = cloth(0xffffff, { map: ikat(6, 2), roughness: .55 }), trim = cloth(0x17131c, { roughness: .6 }), gold = cloth(0xf1b93c, { roughness: .4, metalness: .3 }); mesh(k.g, m, G);
+    const base = '#' + new THREE.Color(col ?? 0xb3164a).getHexString(), G = new THREE.Group();
+    const open = t => .10 + .10 * step(.45, 0, t) + .42 * step(.52, 1, t), k = coat({ hem: -7.7, off: .38, flare: 3.72, open, su: 1, sv: 1, shape: (a, t) => .07 * sin(a * 9) * step(.5, 1, t) }), m = cloth(0xffffff, { map: ikat(base, 6, 2), roughness: .55 }), trim = cloth(0x17131c, { roughness: .6 }), gold = cloth(0xf1b93c, { roughness: .4, metalness: .3 }); mesh(k.g, m, G);
     for (const s of [-1, 1]) { tube(k.edge(s, .06), .19, trim, G); tube(k.edge(s, .23), .05, gold, G); } tube(k.ring(1, .03), .17, trim, G, false, 110); tube(k.ring(.975, .20), .045, gold, G, false, 110); mesh(collar(-3.30, 3.12, () => .36, .24, .3), trim, G);
     mesh(sheet(100, 16, (u, v) => k.P(u * 2 * PI, lerp(.47, .58, v), .06 + .14 * pow(sin(v * PI), .5)), 1, 1), cloth(0xf4c33d, { map: pic(256, 64, (c, w, h) => { c.fillStyle = '#e8372f'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd34d'; for (let x = 0; x < w; x += 32) { c.beginPath(); c.moveTo(x + 16, 8); c.lineTo(x + 28, 32); c.lineTo(x + 16, 56); c.lineTo(x + 4, 32); c.fill(); } c.fillRect(0, 0, w, 4); c.fillRect(0, 60, w, 4); }, 9, 1) }).clone(), G).material.color.set(0xffffff);
-    return wearable(G, () => { const A = new THREE.Group(), s = sleeve(.76, .22, t => .16 * step(.4, .76, t)); s.g.attributes.uv.array.forEach((v, i, a) => { a[i] = i % 2 ? v / 3.6 : v / 8; }); mesh(s.g, cloth(0xffffff, { map: ikat(2, 1.6), roughness: .55 }), A); tube(s.ring(.755, .02), .13, trim, A, true); tube(s.ring(.73, .10), .04, gold, A, true); return A; });
+    return wearable(G, () => { const A = new THREE.Group(), s = sleeve(.76, .22, t => .16 * step(.4, .76, t)); s.g.attributes.uv.array.forEach((v, i, a) => { a[i] = i % 2 ? v / 3.6 : v / 8; }); mesh(s.g, cloth(0xffffff, { map: ikat(base, 2, 1.6), roughness: .55 }), A); tube(s.ring(.755, .02), .13, trim, A, true); tube(s.ring(.73, .10), .04, gold, A, true); return A; });
   } },
   tuxedo: { make(col) {
     const c = col ?? 0x1c1e27, G = new THREE.Group(), m = cloth(c, { roughness: .7 }), satin = cloth(tint(c, .10), { roughness: .22 }), shirt = coat({ hem: -7.0, off: .47, flare: 3.1 }); mesh(shirt.g, cloth(0xf6f5f1, { roughness: .8 }), G);

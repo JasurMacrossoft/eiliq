@@ -16,7 +16,7 @@ Put on a song in any player. Eiliq listens to your speakers, works out the tempo
 
 ![A robot in a tuxedo dances while small robots play drums, bass, guitar, keyboard and saxophone around it](media/band.webp)
 
-Turn on **Music buddies** and Eiliq listens for the instruments in your song. The robots who play them pop up from behind the taskbar and join in on the beat: drums, keys, guitar, bass, violin, trumpet, sax, flute, dutor and doira. When the music stops, they leave. It is off by default because it uses about 110 MB more memory while music plays.
+Turn on **Music buddies** and Eiliq listens for the instruments in your song. The robots who play them pop up from behind the taskbar and join in on the beat: drums, keys, guitar, bass, violin, trumpet, sax, flute, dutor and doira. When the music stops, they leave. It is off by default because it uses about 210 MB more memory while music plays.
 
 ## Dress it up
 

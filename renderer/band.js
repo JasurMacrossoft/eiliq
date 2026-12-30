@@ -1,20 +1,21 @@
 // The stage: buddies pop up on both sides of Eiliq and play in time. This window exists only while the band plays.
 import * as THREE from 'three';
-import { BUDDIES } from './buddies.js';
-const api = window.api || parent.eiliqHost(window), H = 16, CELL = 12.6, FPS = 30, { max, min, abs, PI, floor, random } = Math;
-const gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); gl.setClearColor(0, 0); document.body.append(gl.domElement);
+import { BUDDIES, studio, lamps } from './buddies.js';
+const api = window.api || parent.eiliqHost(window), H = 16, CELL = 12.6, FPS = 60, { max, min, abs, PI, floor, random } = Math;
+const gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); gl.setClearColor(0, 0); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.VSMShadowMap; document.body.append(gl.domElement);
 const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 200); cam.position.set(0, 14, 80); cam.lookAt(0, 0, 0); cam.position.y += H / 2 - .55; 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x5a78c8, 1.5)); const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(-20, 40, 40); scene.add(sun); const edge = new THREE.DirectionalLight(0x7fd8ff, 1.3); edge.position.set(30, 10, -20); scene.add(edge);
+scene.environment = studio(gl); const key = lamps(scene);
 const spot = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#03103a99'); g.addColorStop(1, '#03103a00'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const noteTex = ['♪', '♫', '♩'].map((s, i) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.font = '900 50px "Segoe UI Symbol","Segoe UI",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.lineJoin = 'round'; x.strokeStyle = '#08247fcc'; x.strokeText(s, 32, 33); x.fillStyle = ['#ffd24a', '#5fe6ff', '#ff8ab5'][i]; x.fillText(s, 32, 33); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; });
 
 let S = null, got = 0, ppu = 11, last = 0, now = 0, lastBeat = -1; const cast = new Map(), notes = [];
-const size = () => { gl.setPixelRatio(min(1.5, devicePixelRatio || 1)); gl.setSize(innerWidth, innerHeight, false); }; addEventListener('resize', size); size();
+const size = () => { gl.setPixelRatio(min(3, max(2, (devicePixelRatio || 1) * 1.5))); gl.setSize(innerWidth, innerHeight, false); }; addEventListener('resize', size); size();
 const free = g => g.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); });
 api.on('band', m => {
   S = m; got = performance.now(); ppu = m.rect.h / H;
   const want = m.on ? m.plays : []; for (const [n, c] of cast) if (!want.includes(n)) c.out = true;
   for (const n of want) { const c = cast.get(n); if (c) { c.out = false; continue; } if (!BUDDIES[n]) continue; const b = BUDDIES[n](), sh = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.2), new THREE.MeshBasicMaterial({ map: spot, transparent: true, depthWrite: false })); sh.position.z = -8; scene.add(b.g, sh); cast.set(n, { ...b, sh, x: null, y: -15, vy: 0, wait: cast.size * .28 * (m.fresh ? 1 : 0), side: 0 }); }
+  const W = m.rect.w / ppu, c = key.shadow.camera; if (key.W !== W) { key.W = W; key.position.set(W / 2 - 14, 30, 30); key.target.position.set(W / 2, 4, 0); Object.assign(c, { left: -W / 2 - 6, right: W / 2 + 6, top: 10, bottom: -10, near: 1, far: 80 }); c.updateProjectionMatrix(); }
 });
 // seats: next to Eiliq, left and right in turn, inside the window
 function seats() {

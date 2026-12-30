@@ -213,7 +213,7 @@ function stepBand() {
   if (now - bandAt < .1) return; bandAt = now; if (songOn()) songSeen = now; const want = !!cfg.band && visible && !!song.inst && song.on && now - songSeen < 3.5;
   if (want && now - playsAt > (plays.length ? 5 : 0)) { playsAt = now; plays = lineup(song.inst, genre(), plays); }
   if (!want && !bandOn) return; if (!want) plays = []; bandOn = want;
-  const d = disp(), f = floorOf(), k = size / U * .85, h = round(16 * k), w = min(d.width, round((6 * 12.6 + 1) * k + size * .8)), east = /^(east|lazgi)$/.test(genre()), x = clamp(round((me.x - w / 2) / 40) * 40, d.x, d.x + d.width - w);
+  const d = disp(), f = floorOf(), k = size / U, h = round(16 * k), w = min(d.width, round((6 * 12.6 + 1) * k + size * .8)), east = /^(east|lazgi)$/.test(genre()), x = clamp(round((me.x - w / 2) / 40) * 40, d.x, d.x + d.width - w);
   api.send('band', { on: want, plays: plays.map(n => n === 'drums' && east ? 'doira' : n), beat: beatN, bpm: song.conf > .06 && song.bpm ? song.bpm : 112, kick, x: me.x, gap: size * .78, rect: { x, y: round(f.y) - h, w, h } });
 }
 let pointing = null, petting = 0, pets = 0, pokes = [], open = 0, timer = null, queue = [], greetedIdle = false;

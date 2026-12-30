@@ -83,6 +83,6 @@ npm run demo     # the browser version, on http://127.0.0.1:8080
 | `helper/` | C# helper: windows, notifications, speaker audio |
 | `web/`, `index.html` | the browser demo |
 
-Built with Electron, three.js, Vosk, YAMNet and ONNX Runtime. Licences are in [THIRD-PARTY.txt](THIRD-PARTY.txt).
+Eiliq is released under the [MIT licence](LICENSE). It is built with Electron, three.js, Vosk, YAMNet and ONNX Runtime; their licences are in [THIRD-PARTY.txt](THIRD-PARTY.txt).
 
 The clips above are the real app code running on a drawn desktop. Eiliq is a fan-made project and is not affiliated with Energize Lab or its Eilik robot.

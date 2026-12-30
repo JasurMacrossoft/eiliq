@@ -5,7 +5,7 @@
   "description": "A little 3D robot that lives on your Windows desktop and dances to your music",
   "main": "main.js",
   "author": "Jasurbek Nurgiljonov",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "devDependencies": {
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",

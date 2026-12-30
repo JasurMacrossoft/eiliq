@@ -8,6 +8,6 @@ const MODELS = { en: ['vosk-model-small-en-us-0.15', '30f26242c4eb449f948e42cb30
     console.log('downloading', name); const r = await fetch(`https://alphacephei.com/vosk/models/${name}.zip`); if (!r.ok) throw new Error('HTTP ' + r.status);
     const zip = Buffer.from(await r.arrayBuffer()), got = crypto.createHash('sha256').update(zip).digest('hex'); if (got !== sha) throw new Error(name + ': checksum does not match, got ' + got);
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'eiliq-')); fs.writeFileSync(path.join(tmp, 'm.zip'), zip);
-    execFileSync(TAR, ['-xf', 'm.zip'], { cwd: tmp }); fs.renameSync(path.join(tmp, name), path.join(tmp, 'model')); execFileSync(TAR, ['-czf', 'out.tar.gz', 'model'], { cwd: tmp }); fs.copyFileSync(path.join(tmp, 'out.tar.gz'), out); fs.rmSync(tmp, { recursive: true }); console.log(lang, 'ready');
+    if (process.platform === 'linux') execFileSync('unzip', ['-q', 'm.zip'], { cwd: tmp }); else execFileSync(TAR, ['-xf', 'm.zip'], { cwd: tmp }); fs.renameSync(path.join(tmp, name), path.join(tmp, 'model')); execFileSync(TAR, ['-czf', 'out.tar.gz', 'model'], { cwd: tmp, env: { ...process.env, COPYFILE_DISABLE: '1' } }); fs.copyFileSync(path.join(tmp, 'out.tar.gz'), out); fs.rmSync(tmp, { recursive: true }); console.log(lang, 'ready');
   }
 })().catch(e => { console.error(e.message); process.exit(1); });

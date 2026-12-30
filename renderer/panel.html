@@ -2,18 +2,18 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-himuDWmHJj9k7NqZPO91aLforE+939ndLhAWdZKgCrc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
 <style>
 :root{--ink:#14223f;--mut:#5c6a86;--line:#dbe1e9;--blue:#0a37c9;--cy:#12b9e6;--teal:#0d8f97}
-*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:14px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--ink);background:#f3f5f8;display:grid;grid-template-columns:330px 1fr;user-select:none;overflow:hidden}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--ink);background:#f3f5f8;display:grid;grid-template-columns:330px 1fr;user-select:none;overflow:hidden}
 .drag{position:fixed;inset:0 140px auto 0;height:40px;-webkit-app-region:drag}
 aside{position:relative;background:radial-gradient(120% 70% at 50% 42%,#1c56ee 0,#0b2fb4 45%,#061a72 100%);color:#fff;overflow:hidden;padding:46px 28px 24px;display:flex;flex-direction:column}
-aside h1{margin:0;font:700 40px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.02em}
+aside h1{margin:0;font:700 40px/1 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.02em}
 aside p{margin:10px 0 0;color:#c5d8ff;max-width:25ch}
 aside img{position:absolute;width:318px;left:4px;bottom:118px;filter:drop-shadow(0 26px 22px #020b3f88)}
 .ear{margin-top:auto;position:relative}
-.mic{width:100%;border:0;border-radius:14px;padding:13px 16px;font:600 15px "Segoe UI Variable Text","Segoe UI";background:#fff;color:#0a2a9c;cursor:pointer}.mic:hover{background:#e6f9ff}.mic.on{background:#23d3ff;color:#04185f}
+.mic{width:100%;border:0;border-radius:14px;padding:13px 16px;font:600 15px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:#fff;color:#0a2a9c;cursor:pointer}.mic:hover{background:#e6f9ff}.mic.on{background:#23d3ff;color:#04185f}
 .mic:focus-visible,button:focus-visible,input:focus-visible+span,select:focus-visible{outline:2px solid #12b9e6;outline-offset:2px}
 .said{min-height:38px;margin-top:10px;font-size:13px;color:#c5d8ff}
 main{padding:50px 34px 20px;overflow:auto;display:flex;flex-direction:column;gap:22px}
-h2{margin:0 0 6px;font:650 17px "Segoe UI Variable Display","Segoe UI"}
+h2{margin:0 0 6px;font:650 17px "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
 .row{display:flex;align-items:center;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row div{flex:1}.row small{display:block;color:var(--mut);font-size:12.5px}
 .sw{position:relative;width:42px;height:24px;flex:none}.sw input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}.sw span{position:absolute;inset:0;border-radius:12px;background:#b9c3d2;transition:.18s}.sw span:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:9px;background:#fff;transition:.18s}.sw input:checked+span{background:var(--blue)}.sw input:checked+span:after{left:21px}
 .seg{display:flex;background:#e2e7ee;border-radius:10px;padding:3px}.seg button{border:0;background:none;font:inherit;font-size:13px;color:var(--mut);padding:5px 13px;border-radius:8px;cursor:pointer}.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px #14223f22}
@@ -25,7 +25,7 @@ input[type=range]{width:150px;accent-color:var(--blue)}
 .dot{all:unset;cursor:pointer;width:28px;height:28px;border-radius:14px;background:var(--c);box-shadow:inset 0 0 0 1px #14223f22}.dot.on{box-shadow:0 0 0 2px #f3f5f8,0 0 0 4px var(--blue)}.dot.auto{background:conic-gradient(#d2303a,#f4bd2c,#2f8f5b,#2a57d8,#d2303a)}
 .pick{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}.pick:hover{border-color:var(--blue)}.pick.on{background:var(--blue);border-color:var(--blue);color:#fff}.combo:focus-visible i,.dot:focus-visible{outline:2px solid #12b9e6;outline-offset:3px}
 .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.head h2{margin:0}aside canvas{position:absolute;left:0;bottom:104px;width:330px;height:380px}
-[hidden]{display:none!important}</style><script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script></head><body><div class="drag"></div>
+small.ask{color:var(--blue)!important;text-decoration:underline;cursor:pointer}[hidden]{display:none!important}</style><script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script></head><body><div class="drag"></div>
 <aside><h1>Eiliq</h1><p>Ish stolingizda yashaydigan kichkina robot.</p><canvas id="robot"></canvas><div class="ear"><button class="mic" id="mic"></button><div class="said" id="said"></div></div></aside>
 <main>
 <section><div class="head"><h2>Koʻrinishi</h2><button class="pick" id="dice">Tasodifiy</button></div><div class="look"><span>Toʻplam</span><div class="opts" data-l="combo"></div><span>Tana</span><div class="opts" data-l="body"></div><span>Bezak</span><div class="opts" data-l="accent"></div><span>Koʻzlari</span><div class="opts" data-l="eyes"></div><span>Kiyim</span><div class="opts" data-l="outfit"></div><span>Bosh kiyim</span><div class="opts" data-l="hat"></div><span id="clothT">Kiyim rangi</span><div class="opts" data-l="cloth"></div></div></section>

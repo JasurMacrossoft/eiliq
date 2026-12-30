@@ -1,0 +1,41 @@
+name: build
+on:
+  push:
+    branches: [main, desktop-ports]
+    paths-ignore: ['media/**', 'web/**', '*.md', '*.html']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/cache@v4
+        with: { path: 'vendor/*.tar.gz', key: 'speech-${{ runner.os }}-${{ hashFiles(''tools/setup.js'') }}' }
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libx11-dev openbox picom xterm xvfb imagemagick ffmpeg pulseaudio pulseaudio-utils dbus dbus-x11 libnotify-bin dunst libfuse2t64 playerctl
+      - run: npm ci
+      - run: npm run setup
+      - run: npm run helper
+      - name: Try the app (Linux)
+        if: runner.os == 'Linux'
+        run: bash tools/ci-linux.sh
+      - name: Try the app (macOS)
+        if: runner.os == 'macOS'
+        run: bash tools/ci-mac.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'shots-${{ runner.os }}', path: shots }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'Eiliq-${{ runner.os }}', path: "release/Eiliq-*.*", if-no-files-found: error, compression-level: 0 }

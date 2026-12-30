@@ -12,6 +12,18 @@ Put on a song in any player. Eiliq listens to your speakers, works out the tempo
 
 ![Close-up of the robot dancing while its visor shows a sound wave](media/party.webp)
 
+## Call the band
+
+![A robot in a tuxedo dances while small robots play drums, bass, guitar, keyboard and saxophone around it](media/band.webp)
+
+Turn on **Music buddies** and Eiliq listens for the instruments in your song. The robots who play them pop up from behind the taskbar and join in on the beat: drums, keys, guitar, bass, violin, trumpet, sax, flute, dutor and doira. When the music stops, they leave. It is off by default because it uses about 110 MB more memory while music plays.
+
+## Dress it up
+
+![Six robots in different colours and clothes: fur coat, hoodie, chapan, puffer jacket, tuxedo and Santa hat](media/looks.webp)
+
+Ten colour sets, or your own mix of body, accent and eye colours. Five outfits and six hats, each in any fabric colour. The clothes are generated in code to fit its body, down to the fur.
+
 ## Your windows are its playground
 
 ![The robot jumps from one window to another and chases a butterfly](media/desk.webp)
@@ -39,6 +51,8 @@ Right-click the robot, turn on the microphone and say:
 | “Hey robot, dance” / “do the Jamal” | dances |
 | “Hey robot, come here” / “follow me” / “go hide” | moves around |
 | “Hey robot, what song is this” | shows the genre and tempo |
+| “Hey robot, wear a hoodie” / “change your color” | changes its look |
+| “Hey robot, call the band” / “stop the band” | music buddies |
 | “Hey robot, set a timer for five minutes” | counts down on its face |
 | “Hey robot, next song” / “volume up” | controls your music |
 | “Hey robot, take a screenshot” / “open the browser” / “lock the computer” | helps out |
@@ -56,6 +70,7 @@ Speech, tempo and genre are all recognised on your computer. No audio is uploade
 ## Good to know
 
 - Genre detection is a guess and is sometimes wrong. Brazilian funk is recognised from the track title only.
+- Instrument detection is a guess too. Drums and bass are the most reliable; keys, guitar, sax and trumpet are mixed up more often.
 - Voice commands have been tested with synthetic voices, not yet with many real people. If it mishears you, please open an issue.
 - It uses roughly 16% of one CPU core while awake on the machine it was built on.
 
@@ -79,6 +94,8 @@ npm run demo     # the browser version, on http://127.0.0.1:8080
 | `renderer/pet.js` | behaviour, physics, moods |
 | `renderer/dances.js` | the dances, each one a function of the beat |
 | `renderer/music.js` | tempo tracking and genre |
+| `renderer/wardrobe.js`, `look.js`, `clothes.js` | colours, clothes and hats |
+| `renderer/buddies.js`, `band.js` | the band |
 | `renderer/commands.js` | voice commands; add your language here |
 | `helper/` | C# helper: windows, notifications, speaker audio |
 | `web/`, `index.html` | the browser demo |

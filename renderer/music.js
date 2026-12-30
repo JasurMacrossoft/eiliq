@@ -1,3 +1,4 @@
+import MODEL from './inst-model.js';
 // Listens to 16 kHz mono audio: spectrum for the visor, tempo + beat phase, and genre (YAMNet, runs locally).
 const N = 512, HOP = 160, WIN = 400, FPS = 100;
 const hann = Float32Array.from({ length: WIN }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / WIN));
@@ -22,9 +23,32 @@ export const GENRES = {
 const WORDS = [['bregafunk', /passinho|jamal|brega|funk\s*(br|do|da|rj|sp|mandel|carioca)|baile|toma botada|\bmc\s+\w+|\bmtg\b|montagem|mandel[aã]o|automotivo|brazilian phonk|phonk br|vapo|sequ[eê]ncia/i], ['house', /phonk|techno|house|\bedm\b|trance|rave/i], ['lazgi', /lazgi|xorazm|khorezm|lyazgi|лязги|хорезм|xiva/i], ['east', /o[ʻ‘'`]?zbek|uzbek|узбек|sevara|yulduz usmon|ozodbek|sherali|dutor|doira|andijon polka|tanovar/i], ['latin', /reggaeton|salsa|bachata|cumbia|dembow|perreo/i], ['apt', /\bapt\.?\b/i], ['gangnam', /gangnam|강남/i], ['macarena', /macarena/i], ['hiphop', /\b(rap|trap|drill|hip.?hop)\b/i], ['metal', /metal(?!lic)|metallica|slipknot/i], ['dnb', /drum.?(and|&|n).?bass|\bdnb\b/i], ['classical', /beethoven|mozart|chopin|bach\b|symphon|sonata|vivaldi/i]];
 export const byName = t => WORDS.find(([, re]) => re.test(t))?.[0] || '';
 
+// ---------- which instruments play ----------
+// YAMNet barely notices other instruments under drums, so the patch is first split into its held (harmonic) and struck
+// (percussive) parts, YAMNet hears the held part a second time, and a small linear model reads both answers.
+const T96 = 96, B64 = 64, med = a => { a.sort((x, y) => x - y); return a[a.length >> 1]; };
+export function split(f) {                                       // f: log mel patch 96 x 64 -> { held: log mel patch, x: 9 energy features }
+  const L = Float32Array.from(f, v => Math.exp(v) - .001), H = new Float32Array(T96 * B64), out = new Float32Array(T96 * B64), a = new Float32Array(17), b = new Float32Array(9), e = new Float64Array(9);
+  for (let t = 0; t < T96; t++) for (let k = 0; k < B64; k++) { for (let i = 0; i < 17; i++) a[i] = L[Math.max(0, Math.min(95, t + i - 8)) * 64 + k]; const h = med(a); for (let i = 0; i < 9; i++) b[i] = L[t * 64 + Math.max(0, Math.min(63, k + i - 4))]; const p = med(b), m = h * h / (h * h + p * p + 1e-9), v = Math.max(0, L[t * 64 + k]), z = k < 8 ? 0 : k < 32 ? 1 : 2; H[t * 64 + k] = v * m; out[t * 64 + k] = Math.log(v * m + .001); e[z] += v * m; e[3 + z] += v * (1 - m); }
+  const all = e[0] + e[1] + e[2] + e[3] + e[4] + e[5] + 1e-6, x = []; for (let z = 0; z < 6; z++) x.push(Math.log(e[z] / all + .003) + 3);
+  let fl = 0, n = 0, run = 0; for (let t = 1; t < T96; t++) { let s0 = 0, s1 = 0; for (let k = 0; k < 8; k++) { s0 += L[t * 64 - 64 + k]; s1 += L[t * 64 + k]; } fl += Math.max(0, s1 - s0); n += s1; let hi = 0, h0 = 0; for (let k = 32; k < 64; k++) { hi += L[t * 64 + k]; h0 += L[t * 64 - 64 + k]; } run += Math.max(0, hi - h0); }
+  x.push(Math.log(fl / (n + 1e-6) + .01) + 2, Math.log(run / (e[2] + e[5] + 1e-6) + .01) + 2, Math.log(all + .1) / 4); return { held: out, x };
+}
+const NI = MODEL.names.length, WI = (() => { const b = atob(MODEL.w), u = Uint8Array.from(b, c => c.charCodeAt(0)); return new Int16Array(u.buffer); })(), NF = WI.length / NI;
+export function instruments(held, whole, x) {                    // embeddings + energy features -> probability per instrument
+  return MODEL.names.map((_, c) => { let s = 0, o = c * NF; for (let i = 0; i < 1024; i++) s += Math.sqrt(held[i]) * WI[o + i] + Math.sqrt(whole[i]) * WI[o + 1024 + i]; for (let i = 0; i < x.length; i++) s += x[i] * WI[o + 2048 + i]; return 1 / (1 + Math.exp(-s * MODEL.scale[c] - MODEL.bias[c])); });
+}
+
+// Who comes on stage: the surest instruments, nudged by what is usual for the genre. now = those already playing.
+const USUAL = { rock: 'guitar bass drums', metal: 'guitar bass drums', house: 'keys drums bass', dubstep: 'keys drums bass', dnb: 'keys drums bass', hiphop: 'drums bass keys', bregafunk: 'drums bass keys', disco: 'bass drums keys violin trumpet', soul: 'keys bass drums sax', pop: 'drums keys bass guitar', jazz: 'sax trumpet keys bass drums', classical: 'violin keys flute', ambient: 'keys violin flute', folk: 'guitar violin flute', latin: 'trumpet guitar drums keys', reggae: 'guitar bass drums trumpet', afro: 'drums guitar bass', east: 'dutor violin drums', lazgi: 'dutor drums violin' };
+export function lineup(inst, genre, now = [], most = 5) {
+  if (!inst) return now; const usual = (USUAL[genre] || USUAL.pop).split(' '), s = Object.entries(inst).map(([n, v]) => [n, v + (usual.includes(n) ? (n === 'drums' ? .20 : .10) : n === 'violin' || n === 'flute' ? -.24 : -.14) + (n === 'dutor' && !/^(east|lazgi|folk)$/.test(genre) ? -.12 : 0) + (now.includes(n) ? .14 : 0)]).sort((a, b) => b[1] - a[1]);
+  const out = s.filter(([, v], i) => v > .60 || i === 0).slice(0, most).map(e => e[0]); return [...now.filter(n => out.includes(n)), ...out.filter(n => !now.includes(n))];
+}
+
 export class Music {
-  constructor(infer) { this.infer = infer; this.reset(); }
-  reset() { this.tail = new Float32Array(0); this.prev = new Float32Array(257); this.n = 0; this.env = []; this.low = []; this.mels = []; this.sum = null; this.bpm = 0; this.conf = 0; this.anchor = 0; this.music = 0; this.speech = 0; this.votes = {}; this.genre = ''; this.heard = 0; this.spec = new Float32Array(BANDS); this.top = 1e-3; this.busy = false; this.cand = [0, 0]; }
+  constructor(infer) { this.infer = infer; this.band = false; this.reset(); }
+  reset() { this.tail = new Float32Array(0); this.prev = new Float32Array(257); this.n = 0; this.env = []; this.low = []; this.mels = []; this.sum = null; this.bpm = 0; this.conf = 0; this.anchor = 0; this.music = 0; this.speech = 0; this.votes = {}; this.genre = ''; this.heard = 0; this.spec = new Float32Array(BANDS); this.top = 1e-3; this.busy = false; this.cand = [0, 0]; this.inst = {}; this.instN = 0; }
   push(x) {
     const a = new Float32Array(this.tail.length + x.length); a.set(this.tail); a.set(x, this.tail.length); let i = 0;
     const mag = this.mag ??= new Float32Array(257), re = this.re ??= new Float32Array(N), im = this.im ??= new Float32Array(N);
@@ -55,11 +79,15 @@ export class Music {
   }
   async tag(p) {
     this.busy = true; try {
-      const f = new Float32Array(96 * 64); p.forEach((m, i) => f.set(m, i * 64)); const s = await this.infer(f); let e = 0; for (const m of p) e += m[20]; this.heard++;
+      const f = new Float32Array(96 * 64); p.forEach((m, i) => f.set(m, i * 64)); const r = await this.infer(f), s = r.scores; let e = 0; for (const m of p) e += m[20]; this.heard++;
       const k = .22; this.music += (Math.max(s[132], s[261] || 0) - this.music) * k; this.speech += (s[0] - this.speech) * k;
       for (const g in GENRES) { let v = 0; for (const c in GENRES[g]) v += s[c] * GENRES[g][c]; this.votes[g] = (this.votes[g] || 0) * .88 + v * .12; }
       const o = Object.entries(this.votes).sort((a, b) => b[1] - a[1]); this.order = o; if (this.heard >= 6 && (o[0][0] === this.genre || !this.genre || o[0][1] > (this.votes[this.genre] || 0) * 1.3)) this.genre = o[0][0];
+      if (this.band) {
+        const z = split(f), h = await this.infer(z.held), p = instruments(h.embedding, r.embedding, z.x); this.instN = (this.instN || 0) + 1; const a = Math.max(.2, 1 / this.instN);
+        MODEL.names.forEach((n, i) => { this.inst[n] = (this.inst[n] || 0) + (p[i] - (this.inst[n] || 0)) * a; });
+      }
     } finally { this.busy = false; }
   }
-  state() { const v = Array.from(this.spec, x => Math.min(1, Math.pow(x / this.top, .75))); return { bpm: this.bpm, conf: this.conf, ago: this.anchor ? this.time - this.anchor : 0, music: this.music, speech: this.speech, genre: this.genre, heard: this.heard, spec: v, wave: this.wave }; }
+  state() { const v = Array.from(this.spec, x => Math.min(1, Math.pow(x / this.top, .75))); return { bpm: this.bpm, conf: this.conf, ago: this.anchor ? this.time - this.anchor : 0, music: this.music, speech: this.speech, genre: this.genre, heard: this.heard, inst: this.instN >= 5 ? this.inst : null, spec: v, wave: this.wave }; }
 }

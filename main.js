@@ -11,7 +11,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: t
 
 // ---------- config ----------
 const CFG = () => path.join(app.getPath('userData'), 'config.json');
-const DEFAULTS = { lang: 'en', size: 'm', sound: true, volume: 50, mic: false, wake: true, notify: true, mood: 'normal', autostart: true, music: true, first: true, hotkey: 'Control+Alt+E' };
+const DEFAULTS = { lang: 'en', size: 'm', sound: true, volume: 50, mic: false, wake: true, notify: true, mood: 'normal', autostart: true, music: true, first: true, band: false, body: 'white', accent: 'teal', eyes: 'cyan', outfit: 'none', hat: 'none', cloth: 'auto', hotkey: 'Control+Alt+E' };
 let cfg = { ...DEFAULTS };
 const load = () => {
   cfg.lang = app.getPreferredSystemLanguages().some(l => /^uz\b/i.test(l)) ? 'uz' : 'en';
@@ -21,6 +21,7 @@ const L = (uz, en) => cfg.lang === 'en' ? en : uz;
 const save = () => { try { fs.mkdirSync(path.dirname(CFG()), { recursive: true }); fs.writeFileSync(CFG() + '.tmp', JSON.stringify(cfg, null, 1)); fs.renameSync(CFG() + '.tmp', CFG()); } catch (e) { console.error(e); } };
 const SIZES = { s: 200, m: 264, l: 360 };
 
+let W = null; import('./renderer/wardrobe.js').then(m => { W = m; if (tray) buildTray(); }, e => console.error('wardrobe', e.message));
 let win, panel, tray, helper, access = null, media = null, hearing = false, micState = 'off', hidden = false, full = false, quitting = false;
 const send = (ch, ...a) => { if (win && !win.isDestroyed()) win.webContents.send(ch, ...a); };
 const tell = (ch, ...a) => { if (panel && !panel.isDestroyed()) panel.webContents.send(ch, ...a); };
@@ -56,6 +57,19 @@ function visibility() {
   if (!win || win.isDestroyed()) return; const show = !hidden && !full;
   if (show && !win.isVisible()) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); send('shown', true); } else if (!show && win.isVisible()) { win.hide(); send('shown', false); }
 }
+// The band has its own window. It is created when the music starts and destroyed when it stops, so it costs nothing in between.
+let band = null, bandMsg = null, bandEnd = 0;
+function onBand(m) {
+  const r = m?.rect; if (!r || ![r.x, r.y, r.w, r.h].every(Number.isFinite)) return; bandMsg = m; clearTimeout(bandEnd);
+  if (!band || band.isDestroyed()) {
+    if (!m.on) return; m.fresh = true;
+    band = new BrowserWindow({ x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.w), height: Math.round(r.h), title: 'Eiliq band', frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, focusable: false, hasShadow: false, show: false, thickFrame: false, roundedCorners: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, contextIsolation: true, sandbox: true } });
+    band.setIgnoreMouseEvents(true); band.setAlwaysOnTop(true, 'screen-saver'); if (TEST) band.setOpacity(0); band.webContents.on('console-message', e => { if (DEV || e.level === 'error') console.log('[band]', e.message); }); band.webContents.on('render-process-gone', () => { if (band && !band.isDestroyed()) band.destroy(); band = null; });
+    band.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); band.webContents.on('will-navigate', e => e.preventDefault()); band.once('ready-to-show', () => { if (band && !band.isDestroyed()) { band.showInactive(); win.moveTop(); } }); band.loadURL('app://eiliq/renderer/band.html'); return;
+  }
+  const b = band.getBounds(), n = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.w), height: Math.round(r.h) }; if (['x', 'y', 'width', 'height'].some(k => Math.abs(b[k] - n[k]) > 1)) band.setBounds(n);
+  band.webContents.send('band', m); if (!m.on) bandEnd = setTimeout(() => { if (band && !band.isDestroyed()) band.destroy(); band = null; }, 2200);
+}
 const displays = () => screen.getAllDisplays().map(d => ({ id: d.id, ...d.workArea, full: d.bounds, primary: d.id === screen.getPrimaryDisplay().id }));
 function createWin() {
   const s = SIZES[cfg.size], w = screen.getPrimaryDisplay().workArea;
@@ -68,7 +82,7 @@ function createWin() {
   win.once('ready-to-show', visibility);
   win.loadURL('app://eiliq/renderer/index.html');
   let lx, ly; setInterval(() => { if (win.isDestroyed() || !win.isVisible()) return; const c = screen.getCursorScreenPoint(); if (c.x !== lx || c.y !== ly) { lx = c.x; ly = c.y; send('cursor', c.x, c.y); } }, 25);
-  setInterval(() => { if (!win.isDestroyed() && win.isVisible()) win.moveTop(); }, 4000);
+  setInterval(() => { if (!win.isDestroyed() && win.isVisible()) { if (band && !band.isDestroyed()) band.moveTop(); win.moveTop(); } }, 4000);
 }
 function openPanel() {
   if (panel && !panel.isDestroyed()) { panel.show(); return panel.focus(); }
@@ -89,12 +103,15 @@ function hotkey() { globalShortcut.unregisterAll(); try { return globalShortcut.
 
 function menu() {
   const t = (label, k) => ({ label, type: 'checkbox', checked: !!cfg[k], click: i => set({ [k]: i.checked }) });
+  const pickOf = (key, list) => Object.entries(list).map(([k, n]) => ({ label: L(...n), type: 'radio', checked: cfg[key] === k, click: () => set({ [key]: k }) }));
   const act = (label, a) => ({ label, click: () => send('do', a) });
   return Menu.buildFromTemplate([
     { label: L('Eiliq sozlamalari va buyruqlar', 'Eiliq settings and commands'), click: openPanel }, { type: 'separator' },
     t(L('Mikrofon yoqilgan', 'Microphone on'), 'mic'), t(L('Ovoz chiqarsin', 'Sounds on'), 'sound'), t(L('Bildirishnomalarni koʻrsatsin', 'Point at notifications'), 'notify'), { type: 'separator' },
     { label: L('Oʻynaymiz', "Let's play"), submenu: [act(L('Raqsga tush', 'Dance'), 'dance'), act('Passinho do Jamal', 'jamal'), act('Lazgi', 'lazgi'), act(L('Toʻp oʻyna', 'Play ball'), 'ball'), act(L('Kapalak quv', 'Chase a butterfly'), 'butterfly'), act(L('Sakra', 'Jump'), 'jump'), act(L('Aylan', 'Spin'), 'spin'), act(L('Qoʻl silkit', 'Wave'), 'wave'), act(L('Yashirin', 'Hide'), 'hide'), act(L('Uxla', 'Sleep'), 'sleep')] },
     act(L('Yonimga kel', 'Come to me'), 'come'),
+    ...(W ? [{ label: L('Rangi', 'Colours'), submenu: W.COMBOS.map(c => ({ label: L(c[1], c[2]), type: 'radio', checked: cfg.body === c[3] && cfg.accent === c[4] && cfg.eyes === c[5], click: () => set({ body: c[3], accent: c[4], eyes: c[5] }) })) }, { label: L('Kiyimi', 'Clothes'), submenu: [...pickOf('outfit', W.OUTFIT), { type: 'separator' }, ...pickOf('hat', W.HAT)] }] : []),
+    t(L('Doʻstlari musiqa chalsin', 'Music buddies'), 'band'),
     { label: 'Til / Language', submenu: [['uz', 'Oʻzbekcha'], ['en', 'English']].map(([k, label]) => ({ label, type: 'radio', checked: cfg.lang === k, click: () => set({ lang: k }) })) },
     { label: hidden ? L('Koʻrsatish', 'Show') : L('Vaqtincha yashirish', 'Hide for now'), click: () => { hidden = !hidden; visibility(); buildTray(); } }, { type: 'separator' },
     { label: L('Chiqish', 'Quit'), click: () => { quitting = true; app.quit(); } },
@@ -107,6 +124,7 @@ ipcMain.on('move', (e, x, y) => { if (win && !win.isDestroyed() && Number.isFini
 ipcMain.on('hit', (e, on) => { if (win && !win.isDestroyed()) win.setIgnoreMouseEvents(!on); });
 ipcMain.on('menu', () => { win.setFocusable(true); win.focus(); menu().popup({ window: win, callback: () => { win.setFocusable(false); win.setAlwaysOnTop(true, 'screen-saver'); win.setSkipTaskbar(true); } }); });
 ipcMain.on('listen', (e, on) => { hearing = !!on; if (helper) helper.stdin.write(JSON.stringify({ c: 'listen', on: !!on }) + '\n'); });
+ipcMain.on('band', (e, m) => onBand(m)); ipcMain.on('bandReady', () => { if (bandMsg) onBand(bandMsg); });
 ipcMain.on('mic', (e, s) => { micState = s; tell('state', state()); });
 ipcMain.on('heard', (e, t, ok) => tell('heard', t, ok));
 ipcMain.on('panel', () => openPanel());
@@ -138,5 +156,5 @@ app.whenReady().then(() => {
   createWin(); buildTray(); if (!TEST || !process.env.EILIQ_NOHELPER) startHelper(); autostart(); if (!TEST) hotkey();
   for (const ev of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(ev, () => send('displays', displays()));
   if (cfg.first && !TEST) { cfg.first = false; save(); openPanel(); }
-  if (TEST) require('./tools/test-driver.js')({ win, app, openPanel, send, onHelper, set, screen, getPanel: () => panel });
+  if (TEST) require('./tools/test-driver.js')({ win, app, openPanel, send, onHelper, set, screen, getPanel: () => panel, getBand: () => band });
 });

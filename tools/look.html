@@ -1,0 +1,11 @@
+<!doctype html><style>body{margin:0;background:#c9d3de}</style><script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<script type="module">
+// contact sheet of looks: ?s=combos | outfits | hats | <outfit>  &n=columns
+import * as THREE from 'three'; import {makeRobot,lights,refPose,setArm} from '../renderer/robot.js'; import {applyLook} from '../renderer/look.js'; import {COMBOS} from '../renderer/wardrobe.js'; import {OUTFITS,HATS} from '../renderer/clothes.js';
+const q=new URLSearchParams(location.search),s=q.get('s')||'combos';let L=[];
+if(s==='combos')L=COMBOS.map(c=>({body:c[3],accent:c[4],eyes:c[5]}));else if(s==='outfits')L=Object.keys(OUTFITS).flatMap(o=>[{outfit:o},{outfit:o,yaw:1.9}]);else if(s==='hats')L=Object.keys(HATS).flatMap(o=>[{hat:o},{hat:o,yaw:1.5}]);else L=JSON.parse(s);
+const N=+(q.get('n')||5),W=966,cell=Math.floor(W/N),R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,W);R.setClearColor(0xc9d3de);R.shadowMap.enabled=true;R.shadowMap.type=THREE.VSMShadowMap;R.autoClear=false;document.body.append(R.domElement);R.clear();
+const cam=new THREE.PerspectiveCamera(2*Math.atan(10/60)*180/Math.PI,1,1,200);cam.position.set(0,-1,60);R.setScissorTest(true);
+try{L.forEach((k,i)=>{const S=new THREE.Scene(),l=lights(S),r=makeRobot();S.add(r.root);refPose(r);if(k.yaw)r.root.rotation.y=k.yaw;if(k.up)setArm(r.armL,-1,2.6);r.face.u.uA.value=r.face.u.uB.value=1;applyLook(r,l,k);const x=i%N*cell,y=W-cell*(Math.floor(i/N)+1);R.setViewport(x,y,cell,cell);R.setScissor(x,y,cell,cell);R.render(S,cam);R.render(S,cam)})}catch(e){console.log('FAIL '+e.stack)}
+window.PNG=R.domElement.toDataURL();
+</script>

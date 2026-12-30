@@ -1,0 +1,8 @@
+// node tools/instruments-check.mjs song.mp3 ... - prints genre, tempo and the instruments heard in each file (needs ffmpeg)
+import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process'; import { pathToFileURL, fileURLToPath } from 'url'; import { Music, lineup } from '../renderer/music.js';
+const V = path.join(path.dirname(fileURLToPath(import.meta.url)), '../vendor/'), ort = await import(pathToFileURL(V + 'ort.wasm.min.mjs')); ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = pathToFileURL(V).href; const ses = await ort.InferenceSession.create(fs.readFileSync(V + 'yamnet.onnx'));
+for (const f of process.argv.slice(2)) {
+  let ms = 0; const m = new Music(async x => { const t = performance.now(), r = await ses.run({ patches: new ort.Tensor('float32', x, [1, 96, 64]) }); ms += performance.now() - t; return { scores: r.scores.data, embedding: r.embedding.data }; }); m.band = true; let b; try { b = execFileSync('ffmpeg', ['-v', 'error', '-t', '16', '-i', f, '-ar', '16000', '-ac', '1', '-f', 's16le', '-'], { maxBuffer: 1e8 }); } catch { continue; }
+  const a = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~1))); for (let i = 0; i + 800 <= a.length; i += 800) { m.push(Float32Array.from(a.subarray(i, i + 800), v => v / 32768)); while (m.busy) await new Promise(r => setImmediate(r)); }
+  console.log(path.basename(f).slice(0, 30).padEnd(31), String(Math.round(m.bpm)).padStart(3), (m.genre || '-').padEnd(9), lineup(m.inst, m.genre).join('+').padEnd(34), Object.entries(m.inst).sort((p, q) => q[1] - p[1]).slice(0, 5).map(e => e[0] + ' ' + e[1].toFixed(2)).join(', '));
+}

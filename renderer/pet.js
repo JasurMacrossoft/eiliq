@@ -6,7 +6,9 @@ import { Voice } from './sound.js';
 import { Ears } from './voice.js';
 import { parse, clean } from './commands.js';
 import { DANCES, STYLE, label } from './dances.js';
-import { byName } from './music.js';
+import { byName, lineup } from './music.js';
+import { applyLook } from './look.js';
+import { recolor, redress, LOOK } from './wardrobe.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, random, floor, round, sign } = Math;
 const clamp = (v, a, b) => min(b, max(a, v)), rnd = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], chance = p => random() < p;
@@ -18,8 +20,8 @@ const U = 20, FOOT = -8.7, GROUND = -9.0, CY = -.15;          // the window show
 const gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
 gl.setClearColor(0, 0); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.VSMShadowMap; document.body.prepend(gl.domElement);
 const scene = new THREE.Scene(), D = 60, cam = new THREE.PerspectiveCamera(2 * Math.atan(U / 2 / D) * 180 / PI, 1, 1, 200); cam.position.set(0, CY, D);
-lights(scene);
-const R = makeRobot(), stage = new THREE.Group(); scene.add(stage); stage.add(R.root);
+const lamps = lights(scene);
+const R = makeRobot(), stage = new THREE.Group(); scene.add(stage); stage.add(R.root); applyLook(R, lamps, cfg);
 const resize = () => { gl.setPixelRatio(max(1, window.devicePixelRatio)); gl.setSize(innerWidth, innerHeight, false); };
 addEventListener('resize', resize); resize();
 const ppu = () => size / U;                                    // px per unit
@@ -75,6 +77,14 @@ function platforms() {
 const floorOf = () => platforms()[0];
 const under = (x, y) => { let best = null; for (const p of platforms()) if (x >= p.x - half() * .6 && x <= p.r + half() * .6 && p.y >= y - 3 && (!best || p.y < best.y)) best = p; return best || floorOf(); };
 
+// ---------- colours and clothes ----------
+const calmGlow = () => { R.face.u.uGlow.value.setRGB(...R.glow); R.face.u.uHalo.value.copy(R.halo); };
+const lookKey = c => Object.keys(LOOK).map(k => c[k]).join(); let worn = lookKey(cfg);
+const paint = () => { applyLook(R, lamps, cfg); R.halo = R.face.u.uHalo.value.clone(); jet.material.color.setRGB(...R.glow); taps.forEach(t => t.material.color.setRGB(...R.glow)); }; paint();
+function restyle() {                                            // a quick twirl hides the change
+  const k = lookKey(cfg); if (k === worn) return; worn = k; const ok = visible && !drag && !dancing && run('dress', (function* () { eye('closed', .3); say('wee', .7); pose.al = pose.ar = 1.2; spin = 20; yield .62; spin = 0; eye('star', 1.4); say('happy', .8); puff('spark', 4); pose.al = pose.ar = 2.2; pose.hr = .15; yield 1; })(), 2); setTimeout(paint, ok ? 260 : 0);
+}
+
 // ---------- face ----------
 const eyes = { base: 'open', cur: 'open', until: 0, blink: 1, next: 2, mix: 1, text: 0, textUntil: 0 };
 function eye(n, sec = 0) { if (sec) eyes.until = now + sec; else { eyes.base = n; eyes.until = 0; } setEye(n); }
@@ -101,7 +111,7 @@ const hideChip = () => { chip.classList.remove('on'); chipT = 0; };
 // ---------- behaviour engine: generators, `yield seconds` or `yield () => done` ----------
 let job = null;                                                 // { g, pr, name, wait }
 function run(name, g, pr = 1) { if (job && job.pr > pr) return false; end(); job = { g, pr, name, wait: null }; return true; }
-function end() { if (!job) return; const j = job; job = null; pose = {}; lookAt = null; me.walk = 0; spin = 0; P.scale.t = 1; eyes.base = 'open'; ball.visible = fly.visible = false; viz = 0; dancing = null; danceName = ''; R.rimT = 1; R.face.u.uGlow.value.set(0, .72, 1); if (me.mode === 'fly') { me.ground = false; me.plat = null; me.vx = me.vy = 0; } me.mode = 'free'; try { j.g.return(); } catch {} }
+function end() { if (!job) return; const j = job; job = null; pose = {}; lookAt = null; me.walk = 0; spin = 0; P.scale.t = 1; eyes.base = 'open'; ball.visible = fly.visible = false; viz = 0; dancing = null; danceName = ''; R.rimT = 1; calmGlow(); if (me.mode === 'fly') { me.ground = false; me.plat = null; me.vx = me.vy = 0; } me.mode = 'free'; try { j.g.return(); } catch {} }
 function think(dt) {
   if (!job) return; const j = job;
   if (typeof j.wait === 'number') { j.wait -= dt; if (j.wait > 0) return; } else if (typeof j.wait === 'function' && !j.wait()) return;
@@ -155,7 +165,7 @@ const B = {
   *wake() { R.rimT = 1; eye('sleepy'); pose = {}; yield .3; eye('wide'); say('wake'); yield* hop(1, 360); pose.al = pose.ar = 2.6; eye('happy', 1.5); yield .9; },
   *fly() { eye('happy'); say('wee'); const d = disp(), t0 = now, x0 = me.x, y0 = me.y; me.mode = 'fly'; pose.al = pose.ar = 1.5; while (now - t0 < 6) { const t = now - t0, k = min(1, t / 1.2), nx = clamp(x0 + sin(t * 1.5) * 330, d.x + half(), d.x + d.width - half()), ny = max(d.y + headTop() + 10, y0 - (190 + 80 * sin(t * 2.3)) * k * k * (3 - 2 * k)); me.dir = sign(nx - me.x) || 1; pose.br = clamp((me.x - nx) * .05, -.35, .35); pose.by = me.dir * .5; me.x = nx; me.y = ny; if (chance(.05)) puff('spark', 1, { y: -7, vy: -2, w: 1 }); yield 0; } me.mode = 'free'; me.ground = false; me.vx = me.vy = 0; pose = {}; yield () => me.ground; say('happy', .8); },
   *poked() { P.br.v += rnd(-3, 3); squash(-4); say(chance(.4) ? 'giggle' : 'poke'); eye(pick(['squeeze', 'happy', 'wide']), .9); lookAt = 'cursor'; yield .9; },
-  *angry() { eye('angry'); R.face.u.uGlow.value.set(1.0, .22, .05); say('angry'); puff('anger', 3); for (let i = 0; i < 8; i++) { pose.br = i % 2 ? .1 : -.1; pose.al = pose.ar = i % 2 ? 1 : .4; squash(1.5); yield .1; } pose = { by: -me.dir * 1.6 }; yield 1.8; R.face.u.uGlow.value.set(0, .72, 1); eye('sad'); lookAt = 'cursor'; pose = {}; yield 1; eye('happy', 1.4); say('chirp'); yield .8; },
+  *angry() { eye('angry'); R.face.u.uGlow.value.set(1.0, .22, .05); R.face.u.uHalo.value.set(.30, .05, .02); say('angry'); puff('anger', 3); for (let i = 0; i < 8; i++) { pose.br = i % 2 ? .1 : -.1; pose.al = pose.ar = i % 2 ? 1 : .4; squash(1.5); yield .1; } pose = { by: -me.dir * 1.6 }; yield 1.8; calmGlow(); eye('sad'); lookAt = 'cursor'; pose = {}; yield 1; eye('happy', 1.4); say('chirp'); yield .8; },
   *pet() { eye('happy'); while (petting > 0) { if (!voice.speaking) say('purr', .8); pose.hr = sin(now * 5) * .14; pose.br = sin(now * 5) * .05; pose.hp = .1; if (chance(.05)) puff('heart', 1); yield 0; } eye('heart', 1.8); say('love'); puff('heart', 4); yield 1.5; },
   *dizzy() { eye('dizzy'); say('dizzy'); const t0 = now; puff('star', 5, { y: 6, w: 4, vy: .4, life: 2 }); while (now - t0 < 2.6) { const k = 1 - (now - t0) / 2.6; pose.br = sin(now * 5) * .26 * k; pose.hr = cos(now * 4.4) * .3 * k; pose.hy = sin(now * 3) * .5 * k; yield 0; } pose = {}; eye('squeeze', .4); yield .3; say('giggle', .7); yield .6; },
   *love() { eye('heart'); say('love'); puff('heart', 7); pose.al = pose.ar = 1.9; pose.hr = .2; yield* hop(2, 300); yield 1.4; },
@@ -190,13 +200,22 @@ const song = { on: false, playing: false, bpm: 0, conf: 0, music: 0, speech: 0, 
 const genre = () => byTitle || song.genre || 'pop';
 const songOn = () => cfg.music && song.on && loudT > .2 && song.heard > 2 && (song.music > (song.dancing ? .22 : .42)) && song.speech < song.music;
 const beats = () => beatN;                                      // continuous beat count, locked to the music
-function hearing(on) { if (song.on === on) return; song.on = on; api.send('listen', on); if (on) { worker ??= (() => { const w = new Worker('listen-worker.js', { type: 'module' }); w.onmessage = e => onSong(e.data); w.onerror = e => console.log('worker ' + e.message); return w; })(); worker.postMessage('reset'); song.heard = song.music = song.bpm = song.conf = 0; song.genre = ''; } }
+function hearing(on) { if (song.on === on) return; song.on = on; api.send('listen', on); if (on) { worker ??= (() => { const w = new Worker('listen-worker.js', { type: 'module' }); w.onmessage = e => onSong(e.data); w.onerror = e => console.log('worker ' + e.message); return w; })(); worker.postMessage('reset'); worker.postMessage(!!cfg.band); song.inst = null; plays = []; song.heard = song.music = song.bpm = song.conf = 0; song.genre = ''; } }
 function onSong(s) {
-  song.bpm = s.bpm; song.conf = s.conf; song.music = s.music; song.speech = s.speech; song.genre = s.genre; song.heard = s.heard; song.fresh = now;
+  song.bpm = s.bpm; song.conf = s.conf; song.music = s.music; song.speech = s.speech; song.genre = s.genre; song.heard = s.heard; song.inst = s.inst; song.fresh = now;
   const w = []; if (s.wave) { let z = 0; for (let i = 1; i < 256; i++) if (s.wave[i - 1] < 0 && s.wave[i] >= 0) { z = i; break; } let m = .05; for (const v of s.wave) m = max(m, abs(v)); for (let i = 0; i < 64; i++) w.push((s.wave[z + i * 4] || 0) / m); } R.face.setAudio(s.spec, w.length ? w : null); kick = max(kick, (s.spec[2] + s.spec[4] + s.spec[6]) / 3);
   if (s.bpm) { const per = 60 / s.bpm, ph = (s.ago + .06) / per, want = ph - floor(ph), have = beatN - floor(beatN); let d = want - have; d -= round(d); beatN += abs(d) > .3 ? d * .5 : d * .12; }
 }
 function stepSong(dt) { let bpm = song.on && song.conf > .06 && song.bpm ? song.bpm : 112; if (bpm > 158 && genre() !== 'dnb' && genre() !== 'metal' && genre() !== 'bregafunk') bpm /= 2; beatN += dt * bpm / 60; kick *= Math.exp(-dt * 6); loudT = max(0, loudT - dt); if (loudT > 0) quietT = 0; else quietT += dt; if (song.on && (quietT > 5 || !cfg.music)) hearing(false); vizV += (viz - vizV) * min(1, dt * 7); }
+// music buddies: tell the band window who plays, where and on which beat
+let plays = [], playsAt = -99, bandOn = false, bandAt = 0, songSeen = -99;
+function stepBand() {
+  if (now - bandAt < .1) return; bandAt = now; if (songOn()) songSeen = now; const want = !!cfg.band && visible && !!song.inst && song.on && now - songSeen < 3.5;
+  if (want && now - playsAt > (plays.length ? 5 : 0)) { playsAt = now; plays = lineup(song.inst, genre(), plays); }
+  if (!want && !bandOn) return; if (!want) plays = []; bandOn = want;
+  const d = disp(), f = floorOf(), k = size / U * .85, h = round(16 * k), w = min(d.width, round((6 * 12.6 + 1) * k + size * .8)), east = /^(east|lazgi)$/.test(genre()), x = clamp(round((me.x - w / 2) / 40) * 40, d.x, d.x + d.width - w);
+  api.send('band', { on: want, plays: plays.map(n => n === 'drums' && east ? 'doira' : n), beat: beatN, bpm: song.conf > .06 && song.bpm ? song.bpm : 112, kick, x: me.x, gap: size * .78, rect: { x, y: round(f.y) - h, w, h } });
+}
 let pointing = null, petting = 0, pets = 0, pokes = [], open = 0, timer = null, queue = [], greetedIdle = false;
 function onNotif(n) { const same = queue.find(q => q.app === n.app) || (pointing?.app === n.app && pointing); if (same) { same.n = (same.n || 1) + 1; if (same === pointing) showChip(n.app, 10, same); return; } n.n = 1; queue.push(n); if (queue.length > 4) queue.shift(); }
 function wakeUp() { if (job?.name === 'sleep') { R.rimT = 1; end(); return true; } return false; }
@@ -206,7 +225,12 @@ function act(a, sec) {
   const slept = wakeUp(); if (a !== 'follow') follow = false; if (a !== 'stay') stay = 0; pointing = null; hideChip();
   if (DANCES[a] && a !== 'jamal' && a !== 'lazgi') return run('dj', B.dj(a, 11), 3);
   if (DO[a]) return run(a, B[DO[a]](), 3);
+  if (a.startsWith('wear:')) { const [, k, v] = a.split(':'); return api.send('set', { [k]: v, ...(k === 'outfit' ? { cloth: 'auto' } : {}) }); }
   switch (a) {
+    case 'dress': return api.send('set', redress(cfg));
+    case 'undress': return api.send('set', { outfit: 'none', hat: 'none' });
+    case 'color': return api.send('set', recolor(cfg));
+    case 'bandOn': case 'bandOff': api.send('set', { band: a === 'bandOn' }); if (a === 'bandOn' && !songOn()) showChip(L('Musiqa qoʻying', 'Play some music'), 4); return ok();
     case 'dance': case 'jamal': case 'lazgi': { const d = a === 'dance' ? (songOn() ? null : pick(['jamal', 'lazgi', 'shuffle', 'floss', 'griddy', 'gangnam', 'robot', 'macarena', 'fever'])) : a; return run('dj', d ? B.dj(d, 11) : B.dj(), d ? 3 : 1.5); }
     case 'song': if (songOn()) { showChip(`${label(genre(), cfg.lang)} · ${round(song.bpm)} BPM`, 5); text(String(round(song.bpm)), 4); return ok(); } return run('unknown', B.unknown(), 3);
     case 'wake': return run('wake', B.wake(), 3);
@@ -254,7 +278,7 @@ api.on('media', onMedia); if (init.media) onMedia(init.media);
 api.on('peak', p => { if (p > .008) { loudT = 3; if (cfg.music && !voice.speaking && performance.now() > voice.last + 500) { heardT += .06; if (heardT > 1.2) hearing(true); } } });
 let heardT = 0; setInterval(() => { heardT = max(0, heardT - .25); }, 1000);
 api.on('cursor', (x, y) => { const dx = x - cur.x, dy = y - cur.y; cur.x = x; cur.y = y; cur.moved = now; hover(hypot(dx, dy)); });
-api.on('cfg', c => { const m = cfg.mic, l = cfg.lang; cfg = c; if (c.mic !== m) c.mic ? ears.start() : ears.stop(); else if (c.lang !== l && c.mic) { ears.stop(); ears.start(); } });
+api.on('cfg', c => { const m = cfg.mic, l = cfg.lang; const bd = cfg.band; cfg = c; restyle(); if (c.band !== bd && worker) worker.postMessage(!!c.band); if (c.mic !== m) c.mic ? ears.start() : ears.stop(); else if (c.lang !== l && c.mic) { ears.stop(); ears.start(); } });
 api.on('size', s => { size = s; if (me.ground) me.plat = null; });
 api.on('displays', d => { displays = d; me.ground = false; me.plat = null; const c = disp(); me.x = clamp(me.x, c.x + 40, c.x + c.width - 40); me.y = min(me.y, c.y + c.height); });
 api.on('shown', v => { visible = v; });
@@ -351,7 +375,7 @@ let prev = performance.now(), acc = 0; const stats = { frames: 0, t: 0 };
 function frame(t) {
   requestAnimationFrame(frame); const calm = me.ground && !drag && !me.walk && !parts.length, step = !visible ? 500 : job?.name === 'sleep' && calm ? 1000 / 20 : !job && calm ? 1000 / 30 : 1000 / 62; if (t - prev < step - 2) return;
   const dt = min(.05, (t - prev) / 1000); prev = t; if (!visible) return; now += dt;
-  stepSong(dt); petting = max(0, petting - dt); pets = max(0, pets - dt * 90);  
+  stepSong(dt); stepBand(); petting = max(0, petting - dt); pets = max(0, pets - dt * 90);  
   if (timer) { const left = timer.end - now; if (left <= 0) { timer = null; wakeUp(); run('timerDone', B.timerDone(), 3); } else if (left <= 10 || (floor(left) % 60 === 0 && left < timer.total - 5)) text(mmss(Math.ceil(left)), .9); }
   think(dt); if (!job && !drag) { rest -= dt; if (songOn()) rest = min(rest, .2); if (queue.length || rest <= 0) choose(); } else if (job && job.pr <= 1 && (queue.length || (songOn() && job.name !== 'sleep' && job.name !== 'dj'))) { end(); rest = 0; } else if (queue.length && job?.name === 'dj') end();
   physics(dt); draw(dt); stats.frames++;
@@ -362,4 +386,4 @@ if (cfg.mic) setTimeout(() => ears.start(), 1500);
 // hourly chime: shows the time, one quiet chirp
 let hour = new Date().getHours(); setInterval(() => { const h = new Date().getHours(); if (h !== hour) { hour = h; if (visible && job?.name !== 'sleep' && cfg.mood !== 'calm') act('time'); } }, 20000);
 
-if (init.test) window.T = { song, songOn, genre, beats, get dn() { return danceName; }, get viz() { return vizV; }, set viz(v) { viz = v; }, get beatN() { return beatN; },  me, P, R, cur, eyes, run, B, act, ears, heardLog, stats, voice, scene, cam, gl, get job() { return job?.name; }, get wins() { return wins; }, platforms, eye, text, icon, hover, get petting() { return petting; }, queue, get drag() { return drag; }, set idle(v) { idle = v; } };
+if (init.test) window.T = { song, get plays() { return plays; }, get cfg() { return cfg; }, songOn, genre, beats, get dn() { return danceName; }, get viz() { return vizV; }, set viz(v) { viz = v; }, get beatN() { return beatN; },  me, P, R, cur, eyes, run, B, act, ears, heardLog, stats, voice, scene, cam, gl, get job() { return job?.name; }, get wins() { return wins; }, platforms, eye, text, icon, hover, get petting() { return petting; }, queue, get drag() { return drag; }, set idle(v) { idle = v; } };

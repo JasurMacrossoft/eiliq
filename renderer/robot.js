@@ -24,8 +24,8 @@ function grid(nu, nv, wrap, fn, extra) {                     // fn(i/nu, j/nv) -
 function flip(g) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; } g.computeVertexNormals(); return g; }
 
 // ---------- head ----------
-const HA = 4.42, HT = 3.45, HB = 3.42, HC = 3.75;
-function headR(d) {                                          // distance to the surface along unit direction d
+export const HA = 4.42, HT = 3.45, HB = 3.42, HC = 3.75;
+export function headR(d) {                                          // distance to the surface along unit direction d
   const k = smooth(-.35, .25, d.y), n = lerp(3.1, 2.06, k), b = d.y > 0 ? HT : HB;
   const n2 = lerp(2.5, 2.06, k);
   const h = pow(pow(abs(d.x) / HA, n2) + pow(abs(d.z) / HC, n2), n / n2) + pow(abs(d.y) / b, n);
@@ -75,8 +75,8 @@ function buildHead() {
 const PROF = [[-2.2, 2.3], [-2.75, 2.75], [-3.2, 3.02], [-3.7, 3.16], [-4.3, 3.22], [-5.0, 3.18], [-5.6, 3.08], [-6.0, 2.99], [-6.5, 2.80], [-7.0, 2.54], [-7.5, 2.18], [-8.0, 1.68], [-8.35, 1.18], [-8.6, .62], [-8.70, 0]];
 const curve = new THREE.CatmullRomCurve3(PROF.map(p => new THREE.Vector3(p[1], p[0], 0)), false, 'centripetal');
 const samples = curve.getPoints(400);
-function bodyR(y) { if (y >= samples[0].y) return samples[0].x; for (let i = 1; i < samples.length; i++) if (samples[i].y <= y) { const a = samples[i - 1], b = samples[i]; return max(0, lerp(a.x, b.x, (a.y - y) / max(1e-6, a.y - b.y))); } return 0; }
-const BZ = .86;
+export function bodyR(y) { if (y >= samples[0].y) return samples[0].x; for (let i = 1; i < samples.length; i++) if (samples[i].y <= y) { const a = samples[i - 1], b = samples[i]; return max(0, lerp(a.x, b.x, (a.y - y) / max(1e-6, a.y - b.y))); } return 0; }
+export const BZ = .86;
 function lathe(pts) { return grid(96, pts.length - 1, true, (u, v) => { const p = pts[Math.round(v * (pts.length - 1))], a = u * 2 * PI; return new THREE.Vector3(max(p.x, 1e-4) * cos(a), p.y, -max(p.x, 1e-4) * sin(a) * BZ); }); }
 function shellPts(y0, y1, r, capTop, capBottom) {            // a slice of the body with rounded rims
   const out = [];
@@ -122,21 +122,21 @@ function ear() {                                             // lathe around x, 
 }
 
 export function makeRobot() {
-  const time = { value: 0 }, rimPower = { value: 1 };
+  const time = { value: 0 }, rimPower = { value: 1 }, rimA = { value: new THREE.Color(.03, .42, .95) }, rimB = { value: new THREE.Color(0, .80, 1) }, shells = [];
   const shade = (m, body, params = '') => {                  // cheap baked-looking occlusion + rim light in the standard shader
     m.onBeforeCompile = s => {
-      s.uniforms.uRimP = rimPower;
+      s.uniforms.uRimP = rimPower; s.uniforms.uRimA = rimA; s.uniforms.uRimB = rimB;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;' + (params ? 'attribute float rim; varying float vRim;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;' + (params ? 'vRim=rim;' : ''));
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; uniform float uRimP;' + (params ? 'varying float vRim;' : '')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + body);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; uniform float uRimP; uniform vec3 uRimA, uRimB;' + (params ? 'varying float vRim;' : '')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + body);
     }; m.customProgramCacheKey = () => body; return m;
   };
-  const white = o => new THREE.MeshPhysicalMaterial({ color: 0xe9e9ea, roughness: .52, metalness: 0, clearcoat: .12, clearcoatRoughness: .5, ...o });
+  const white = o => { const m = new THREE.MeshPhysicalMaterial({ color: 0xe9e9ea, roughness: .52, metalness: 0, clearcoat: .12, clearcoatRoughness: .5, ...o }); shells.push(m); return m; };
   const teal = new THREE.MeshPhysicalMaterial({ color: 0x10bcc4, roughness: .46, clearcoat: .15, clearcoatRoughness: .4 });
   const navy = new THREE.MeshStandardMaterial({ color: 0x0a0c78, roughness: .75 });
   const headMat = shade(white(), `
     float e1=exp(-vRim*5.0), e2=smoothstep(.13,.03,vRim);
     diffuseColor.rgb*=mix(1.,.80,exp(-vRim*2.6));
-    totalEmissiveRadiance+=(vec3(.03,.42,.95)*e1*.30+vec3(0.,.80,1.)*e2*.55)*uRimP;`, 'rim');
+    totalEmissiveRadiance+=(uRimA*e1*.30+uRimB*e2*.55)*uRimP;`, 'rim');
   const bodyMat = shade(white(), `diffuseColor.rgb*=mix(1.,.52,smoothstep(-3.75,-2.75,vO.y));`);
   const armMat = shade(white(), `diffuseColor.rgb*=mix(1.,.86,smoothstep(-.9,.4,vO.y));`);
   const earMat = shade(white(), `diffuseColor.rgb*=mix(.62,1.,smoothstep(.15,.95,abs(vO.x)));`);
@@ -148,7 +148,7 @@ export function makeRobot() {
   const H = buildHead(); add(head, H.shell, headMat);
   const face = makeFace(H.glass); head.add(face.mesh);
   // crest on top of the helmet
-  add(head, rbox(2.98, 2.6, 3.9, .30, 22, v => { const t = (v.y + 1.3) / 2.6; v.x *= lerp(1.20, .86, t); v.z *= lerp(1.13, .82, t); v.y -= .052 * v.x * v.x + .050 * v.z * v.z; v.y += 2.90; v.x += .03; v.z += .12; }), white());
+  const crest = add(head, rbox(2.98, 2.6, 3.9, .30, 22, v => { const t = (v.y + 1.3) / 2.6; v.x *= lerp(1.20, .86, t); v.z *= lerp(1.13, .82, t); v.y -= .052 * v.x * v.x + .050 * v.z * v.z; v.y += 2.90; v.x += .03; v.z += .12; }), white());
 
   const ears = [];
   for (const s of [-1, 1]) {
@@ -166,18 +166,18 @@ export function makeRobot() {
   const arms = [];
   for (const s of [-1, 1]) { const g = new THREE.Group(); g.position.set(s * 3.02, -3.8, -.05); torso.add(g); add(g, arm(), armMat); arms.push(g); }
 
-  return { root, torso, neck, head, ears, armL: arms[0], armR: arms[1], face, rimPower, teal };
+  return { root, torso, neck, head, ears, armL: arms[0], armR: arms[1], face, rimPower, teal, navy, shells, rimA, rimB, crest };
 }
 
 export function lights(scene) {
   scene.add(new THREE.HemisphereLight(0xf3fff6, 0x16202c, 1.2));
-  scene.add(new THREE.HemisphereLight(0x000000, 0x0066ff, 1.15));
+  const glow = new THREE.HemisphereLight(0x000000, 0x0066ff, 1.15); scene.add(glow);
   const key = new THREE.DirectionalLight(0xfffaf0, 1.95); key.position.set(9, 12, 12); scene.add(key, key.target);
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 5; key.shadow.blurSamples = 14; key.shadow.normalBias = .06; key.shadow.bias = -.0006;
   Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -11, near: 1, far: 50 });
   const rim = new THREE.DirectionalLight(0x86eaff, 1.5); rim.position.set(-12, 5, -7); scene.add(rim);
   const under = new THREE.DirectionalLight(0x1f62ff, .8); under.position.set(-5, -10, 5); scene.add(under);
-  return { key, rim, under };
+  return { key, rim, under, glow };
 }
 export function setArm(g, s, up, fwd = 0) {                  // up: 0 = hanging, PI/2 = straight out, PI = up
   const k = smooth(.6, 2.2, up); g.position.set(s * (3.02 + .26 * k), -3.8 - 1.0 * k, -.05); g.rotation.set(-fwd, 0, s * up); g.scale.set(1 + .10 * k, 1 + .06 * k, 1);

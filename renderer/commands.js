@@ -3,6 +3,8 @@ const WAKE = /^(e+y?l+i[kqg]|deylik|teylik|beylik|heylik|eylik|ey+lik|elikka|ell
 export const clean = t => t.toLowerCase().replace(/[ʻʼ‘’'`´]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
 const RULES = [
+  ['wear:outfit:fur', /(moyna|palto|shuba)\w*( kiy|$)/], ['wear:outfit:chapan', /(chopon|chapon|tochpon)\w*( kiy|$)/], ['wear:hat:doppi', /(doppi|dopi|topi)\w*( kiy|$)/], ['wear:outfit:tuxedo', /(smoking|kostyum)\w*( kiy|$)/], ['wear:outfit:hoodie', /(xudi|kofta|sviter)\w*( kiy|$)/], ['wear:outfit:puffer', /(kurtka|puxovik)\w*( kiy|$)/], ['wear:hat:crown', /\btoj\w*( kiy|$)/], ['wear:hat:beanie', /(shapka|telpak|qalpoq)\w*( kiy|$)/],
+  ['undress', /yechin|(kiyim|ust)\w* .*yech/], ['dress', /\bkiyin|kiyim\w*/], ['color', /\brang/], ['bandOff', /(dost|orkestr|guruh|jamoa)\w* .*(ket|yubor|toxta|bas)/], ['bandOn', /dostlar|orkestr|guruh|jamoa/],
   ['jamal', /jamal|jamol|pas+in/], ['lazgi', /lazgi|lazg|xorazm/], ['song', /(qanday|qaysi|nima) (musiqa|qoshiq|ashula)/],
   ['timerStop', /(taymer\w*|budilnik\w*) .*(toxta|ochir|bekor)/], ['timer', /taymer|(daqiqa|minut|soniya|sekund)\w* .*(eslat|ogohlantir|uygot)/],
   ['notalk', /jim ?bo|^jim|shovqin qilma|ovoz(ing)?ni ochir$|tinch(lan| tur)/], ['talk', /gapir|ovoz chiqar|kuyla|ashula/],
@@ -37,6 +39,8 @@ export function parse(raw, open, lang = 'uz') {
 // The offline English model hears "Eiliq" as "i like", "i lick", "a leak". Those are ordinary words, so English
 // commands must match a whole phrase from its first word, and an unknown phrase after them is ignored.
 const EN = [
+  ['wear:outfit:fur', /^(wear|put on|where) .*(fur|coat)\b/], ['wear:outfit:hoodie', /^(wear|put on|where) .*(hoodie|hoody|sweater|who do|hood)\b/], ['wear:outfit:puffer', /^(wear|put on|where) .*(jacket|puffer)/], ['wear:outfit:chapan', /^(wear|put on|where) .*(robe|chapan)/], ['wear:outfit:tuxedo', /^(wear|put on|where) .*(tuxedo|suit)/], ['wear:hat:crown', /^(wear|put on|where) .*crown/], ['wear:hat:headphones', /^(wear|put on|where) .*(head ?phones)/], ['wear:hat:santa', /^(wear|put on|where) .*(santa|christmas)/], ['wear:hat:cap', /^(wear|put on|where) .*cap\b/], ['wear:hat:beanie', /^(wear|put on|where) .*(beanie|hat)\b/],
+  ['undress', /^(take|get) (it|that|this|them|your|the)( clothes| hat| coat| jacket)? ?off|^take off (your|the|that)/], ['dress', /^(change|new) (your |the )?(clothes|outfit)|^(get dressed|dress up|put something on)/], ['color', /^(change|new) (your |the )?(colou?rs?)/], ['bandOff', /^(stop|send away|dismiss) (the |your )?(band|friends|buddies)|^no (more )?band/], ['bandOn', /^(call|start|bring|get) (the |your |in the )*(band|friends|buddies)|^(the )?band$|^play with (the |your )?(band|friends)/],
   ['jamal', /^(do |dance |de |d )?(the |a |de |d )?(passinho|jam+al|jamaal|jammal|german|gym all|jim all)( dance)?/], ['lazgi', /^(do |dance )?(the )?(lazgi|las ?gi|lasky|lazy)( dance)?$/],
   ['song', /^(what|which) (song|music|track)|^what('?s| is) (this song|this music|playing|the (song|genre))/],
   ['timerStop', /^(cancel|stop|clear) (the |my )?(timer|alarm)/], ['timer', /^(set|start) (a |an |the )?.*(timer|alarm)|^(timer|remind me|wake me)\b.*(second|minute|hour)|^timer$/],

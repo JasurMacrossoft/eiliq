@@ -18,7 +18,7 @@ const frag = `
 precision highp float;
 varying vec3 vP; varying vec3 vV; varying vec3 vN; varying vec3 vNv; varying float vRim;
 uniform int uA, uB; uniform float uMix, uTime, uOpenL, uOpenR, uSize, uText, uEyes, uPower, uSheen;
-uniform vec2 uLook; uniform vec3 uGlow; uniform vec4 uBeat; uniform sampler2D uTex, uAud; uniform float uViz, uKick; uniform int uVizMode; uniform vec3 uGlow2;
+uniform vec2 uLook; uniform vec3 uGlow; uniform vec4 uBeat; uniform sampler2D uTex, uAud; uniform float uViz, uKick; uniform int uVizMode; uniform vec3 uGlow2, uDeep, uHalo, uCore, uLine, uAlt; uniform float uTheme;
 float spec(float x){ return texture2D(uAud,vec2(clamp(x,0.,1.),.25)).r; }
 float wav(float x){ return texture2D(uAud,vec2(clamp(x,0.,1.),.75)).r; }
 
@@ -77,8 +77,8 @@ void main(){
   vec2 g=vP.xy;
   vec3 N=normalize(vN); float fres=pow(1.-clamp(dot(N,-rd),0.,1.),2.2);
   float up=smoothstep(-2.6,2.0,g.y);
-  vec3 col=mix(vec3(.002,.028,.58),vec3(.004,.016,.40),up);
-  col=mix(col,vec3(.002,.055,.72),smoothstep(1.6,3.9,abs(g.x))*.75);
+  vec3 col=mix(uDeep*.80,uDeep*.56,up);
+  col=mix(col,uDeep,smoothstep(1.6,3.9,abs(g.x))*.75);
   vec2 c=vec2(0.,-.55)+uLook;
   float dl=eye((q-c-vec2(-1.80,0.))/uSize,-1.,uOpenL)*uSize, dr=eye((q-c-vec2(1.80,0.))/uSize,1.,uOpenR)*uSize;
   float d=min(dl,dr);
@@ -88,23 +88,23 @@ void main(){
   float halo=(exp(-max(dl,0.)*3.6)+exp(-max(dr,0.)*3.6))*uEyes, wide=(exp(-max(dl,0.)*1.25)+exp(-max(dr,0.)*1.25))*uEyes;
   float p=uPower; float vc=0.;
   if(uViz>.01){ float h; vec2 vp=q-vec2(uLook.x*.35,-.42); float v=viz(vp,h); vec3 gc=mix(uGlow,uGlow2,clamp(h,0.,1.)); float en=smoothstep(3.75,3.0,abs(vp.x)); vc=smoothstep(.03,-.03,v)*uViz*en; col+=(gc*exp(-max(v,0.)*5.)*.85+gc*exp(-max(v,0.)*1.5)*.22*(.5+uKick))*uViz*en*p; col=mix(col,mix(vec3(.82,1.,1.),gc+.35,.45*clamp(h,0.,1.)),vc); }
-  col+=uGlow*halo*.80*p + uGlow*vec3(.0,.34,1.)*wide*.26*p;
+  col+=uGlow*halo*.80*p + uHalo*wide*.26*p;
   vec4 tx=texture2D(uTex, vec2(q.x/6.6+.5,(q.y+.40)/3.3+.5));
   col+=(uGlow*tx.g*1.15)*uText*p;
-  col=mix(col,vec3(.80,1.,1.),clamp(core+tx.r*uText,0.,1.)*min(p,1.));
+  col=mix(col,uCore,clamp(core+tx.r*uText,0.,1.)*min(p,1.));
   // painted studio reflections, they slide a little when the head turns
   vec2 sh=vec2(vNv.x-N.x,vNv.y-N.y)*-1.4;
   vec2 b=g-sh-vec2(.95,.90); b=mat2(.94,-.34,.34,.94)*b;
   float bl=box(b+vec2(.18*b.y,0.),vec2(1.42,.76),.70);
-  col=mix(col,vec3(.50,.68,.98),smoothstep(.03,-.03,bl)*(.27+.12*smoothstep(-.8,.8,b.y))*uSheen);
+  col=mix(col,mix(vec3(.50,.68,.98),uAlt*.5+.42,uTheme),smoothstep(.03,-.03,bl)*(.27+.12*smoothstep(-.8,.8,b.y))*uSheen);
   float band=smoothstep(-.03,.03,g.y-sh.y-(.98+.10*sin(g.x*1.1)))*smoothstep(3.6,2.2,abs(g.x));
-  col=mix(col,vec3(.24,.40,.90),band*.13*uSheen);
+  col=mix(col,mix(vec3(.24,.40,.90),uAlt*.6+.2,uTheme),band*.13*uSheen);
   float low=smoothstep(.04,-.04,g.y+2.02+.10*sin(g.x*1.3+1.)-g.x*g.x*.055);
-  col=mix(col,vec3(.12,.36,.92),low*.12*uSheen);
-  col+=vec3(.05,.24,.62)*fres*.22;
+  col=mix(col,mix(vec3(.12,.36,.92),uAlt*.7+.08,uTheme),low*.12*uSheen);
+  col+=mix(vec3(.05,.24,.62),uAlt*.55,uTheme)*fres*.22;
   // cyan light line around the glass
-  col=mix(col,vec3(.004,.05,.50),smoothstep(.16,.09,vRim)*.55);
-  col=mix(col,vec3(.0,.86,1.)*mix(.35,1.,min(p,1.)),smoothstep(.085,.045,vRim));
+  col=mix(col,uDeep*.7,smoothstep(.16,.09,vRim)*.55);
+  col=mix(col,uLine*mix(.35,1.,min(p,1.)),smoothstep(.085,.045,vRim));
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
 }`;
@@ -116,6 +116,7 @@ export function makeFace(geometry) {
     uCam: { value: new THREE.Vector3(0, 0, 50) }, uA: { value: 1 }, uB: { value: 1 }, uMix: { value: 1 }, uTime: { value: 0 },
     uOpenL: { value: 1 }, uOpenR: { value: 1 }, uSize: { value: 1 }, uText: { value: 0 }, uEyes: { value: 1 }, uPower: { value: 1 }, uSheen: { value: 1 },
     uLook: { value: new THREE.Vector2() }, uGlow: { value: new THREE.Color(0.0, 0.72, 1.0) }, uBeat: { value: new THREE.Vector4(.3, .3, .3, .3) }, uTex: { value: tex }, uAud: { value: null }, uViz: { value: 0 }, uVizMode: { value: 0 }, uKick: { value: 0 }, uGlow2: { value: new THREE.Color(.75, .12, 1) },
+    uDeep: { value: new THREE.Color(.002, .042, .72) }, uHalo: { value: new THREE.Color(0, .245, 1) }, uCore: { value: new THREE.Color(.8, 1, 1) }, uLine: { value: new THREE.Color(0, .86, 1) }, uAlt: { value: new THREE.Color(0, .5, 1) }, uTheme: { value: 0 },
   };
   const audio = new Float32Array(64 * 2 * 4), aud = new THREE.DataTexture(audio, 64, 2, THREE.RGBAFormat, THREE.FloatType); aud.minFilter = aud.magFilter = THREE.LinearFilter; aud.needsUpdate = true; u.uAud.value = aud;
   const setAudio = (spec, wave) => { for (let i = 0; i < 64; i++) { const k = i / 63 * (spec.length - 1), j = Math.floor(k), a = spec[j] + ((spec[j + 1] ?? spec[j]) - spec[j]) * (k - j); audio[i * 4] += (a - audio[i * 4]) * (a > audio[i * 4] ? .6 : .22); if (wave) audio[(64 + i) * 4] = wave[i]; } aud.needsUpdate = true; };

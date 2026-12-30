@@ -171,6 +171,7 @@ async function capture(b, dir) {
 }
 
 app.on('second-instance', () => openPanel());
+if (MAC) app.on('activate', () => { if (process.uptime() > 5) openPanel(); });   // opened again from Finder or Launchpad
 app.on('window-all-closed', () => {});
 app.on('before-quit', () => { quitting = true; hands?.stop(); });
 app.whenReady().then(() => {

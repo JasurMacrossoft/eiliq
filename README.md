@@ -1,8 +1,8 @@
 <p align="center"><a href="https://jasurmacrossoft.github.io/eiliq/"><img src="media/hero.webp" width="100%" alt="Eiliq, a small white robot with glowing blue eyes, dancing on top of its own name"></a></p>
 
-<h3 align="center">A little 3D robot that lives on your Windows or Linux desktop.<br>It hears your music, finds the beat and dances.</h3>
+<h3 align="center">A little 3D robot that lives on your Windows, Mac or Linux desktop.<br>It hears your music, finds the beat and dances.</h3>
 
-<p align="center"><a href="https://jasurmacrossoft.github.io/eiliq/"><b>Play with it in your browser</b></a> &nbsp;·&nbsp; <a href="https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-Setup.exe"><b>Download for Windows</b></a> &nbsp;·&nbsp; <a href="#install"><b>Linux</b></a> &nbsp;·&nbsp; <a href="https://github.com/JasurMacrossoft/eiliq/raw/main/media/trailer.mp4">Watch the trailer (sound on)</a></p>
+<p align="center"><a href="https://jasurmacrossoft.github.io/eiliq/"><b>Play with it in your browser</b></a> &nbsp;·&nbsp; <a href="https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-Setup.exe"><b>Download for Windows</b></a> &nbsp;·&nbsp; <a href="#install"><b>Mac (beta)</b></a> &nbsp;·&nbsp; <a href="#install"><b>Linux</b></a> &nbsp;·&nbsp; <a href="https://github.com/JasurMacrossoft/eiliq/raw/main/media/trailer.mp4">Watch the trailer (sound on)</a></p>
 
 ## It dances to whatever you play
 
@@ -67,6 +67,8 @@ Speech, tempo and genre are all recognised on your computer. No audio is uploade
 
 **Windows 10 or 11, 64-bit.** [Download Eiliq-Setup.exe](https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-Setup.exe) and run it. The installer is not code-signed, so SmartScreen may show a warning: choose **More info**, then **Run anyway**. 
 
+**Mac, macOS 13 or later (beta).** Download the zip for [Apple silicon](https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-mac-arm64.zip) or [Intel](https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-mac-x64.zip), open it and move Eiliq to Applications. The app is not notarised by Apple, so the first start is blocked: open **System Settings › Privacy & Security**, scroll down and choose **Open Anyway**.
+
 **Ubuntu, Debian, Mint, 64-bit.** [Download the .deb](https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-linux-amd64.deb), then:
 
 ```sh
@@ -76,6 +78,13 @@ sudo apt install ./Eiliq-linux-amd64.deb
 **Other Linux, 64-bit.** [Download the AppImage](https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-linux-x86_64.AppImage), make it executable and run it. It needs FUSE, and `parec`, `pactl`, `dbus-monitor` and `dbus-send` for music and notifications; most desktops have them.
 
 Eiliq starts with your computer; you can switch that off in its settings.
+
+### On a Mac
+
+- **This is a beta that has not been run on a real Mac yet.** It was built and checked on another system. If it does not start or something is off, please open an issue.
+- To dance, it needs macOS 14.2 or later and the permission to record system audio; macOS asks when music first plays.
+- To point at notifications, it watches the badges in your Dock. Allow Eiliq under **Privacy & Security › Accessibility**. The next and previous song commands need this too.
+- It recognises song titles from Music and Spotify only.
 
 ### On Linux
 
@@ -93,7 +102,7 @@ Eiliq starts with your computer; you can switch that off in its settings.
 
 ## Build it yourself
 
-You need Node.js 22+, and the .NET SDK on Windows or `gcc`, `libx11-dev` and `unzip` on Linux.
+You need Node.js 22+, and the .NET SDK on Windows `gcc`, `libx11-dev` and `unzip` on Linux, or the Xcode command line tools on a Mac.
 
 ```sh
 git clone https://github.com/JasurMacrossoft/eiliq && cd eiliq
@@ -114,7 +123,7 @@ npm run demo     # the browser version, on http://127.0.0.1:8080
 | `renderer/wardrobe.js`, `look.js`, `clothes.js` | colours, clothes and hats |
 | `renderer/buddies.js`, `band.js` | the band |
 | `renderer/commands.js` | voice commands; add your language here |
-| `helper/` | native helpers: C# for Windows, C for Linux, Swift for macOS (written, not built or tested yet) |
+| `helper/` | native helpers: C# for Windows, C for macOS and Linux |
 | `os/linux.js` | notifications, players and speaker audio on Linux |
 | `web/`, `index.html` | the browser demo |
 

@@ -1,0 +1,7 @@
+Eiliq uses:
+three.js - MIT - https://github.com/mrdoob/three.js
+vosk-browser and Vosk small models, English 0.15 and Uzbek 0.22, - Apache-2.0 - https://alphacephei.com/vosk
+YAMNet (Google, AudioSet) ONNX export by audiojs - Apache-2.0 - https://huggingface.co/audiojs/yamnet
+onnxruntime-web - MIT - https://github.com/microsoft/onnxruntime
+Electron - MIT - https://electronjs.org
+Unbounded font (web demo) - SIL OFL 1.1 - https://github.com/w3f/unbounded

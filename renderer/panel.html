@@ -1,0 +1,37 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><title>Eiliq</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<style>
+:root{--ink:#14223f;--mut:#5c6a86;--line:#dbe1e9;--blue:#0a37c9;--cy:#12b9e6;--teal:#0d8f97}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:14px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--ink);background:#f3f5f8;display:grid;grid-template-columns:330px 1fr;user-select:none;overflow:hidden}
+.drag{position:fixed;inset:0 140px auto 0;height:40px;-webkit-app-region:drag}
+aside{position:relative;background:radial-gradient(120% 70% at 50% 42%,#1c56ee 0,#0b2fb4 45%,#061a72 100%);color:#fff;overflow:hidden;padding:46px 28px 24px;display:flex;flex-direction:column}
+aside h1{margin:0;font:700 40px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.02em}
+aside p{margin:10px 0 0;color:#c5d8ff;max-width:25ch}
+aside img{position:absolute;width:318px;left:4px;bottom:118px;filter:drop-shadow(0 26px 22px #020b3f88)}
+.ear{margin-top:auto;position:relative}
+.mic{width:100%;border:0;border-radius:14px;padding:13px 16px;font:600 15px "Segoe UI Variable Text","Segoe UI";background:#fff;color:#0a2a9c;cursor:pointer}.mic:hover{background:#e6f9ff}.mic.on{background:#23d3ff;color:#04185f}
+.mic:focus-visible,button:focus-visible,input:focus-visible+span,select:focus-visible{outline:2px solid #12b9e6;outline-offset:2px}
+.said{min-height:38px;margin-top:10px;font-size:13px;color:#c5d8ff}
+main{padding:50px 34px 20px;overflow:auto;display:flex;flex-direction:column;gap:22px}
+h2{margin:0 0 6px;font:650 17px "Segoe UI Variable Display","Segoe UI"}
+.row{display:flex;align-items:center;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row div{flex:1}.row small{display:block;color:var(--mut);font-size:12.5px}
+.sw{position:relative;width:42px;height:24px;flex:none}.sw input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}.sw span{position:absolute;inset:0;border-radius:12px;background:#b9c3d2;transition:.18s}.sw span:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:9px;background:#fff;transition:.18s}.sw input:checked+span{background:var(--blue)}.sw input:checked+span:after{left:21px}
+.seg{display:flex;background:#e2e7ee;border-radius:10px;padding:3px}.seg button{border:0;background:none;font:inherit;font-size:13px;color:var(--mut);padding:5px 13px;border-radius:8px;cursor:pointer}.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px #14223f22}
+input[type=range]{width:150px;accent-color:var(--blue)}
+.cmds{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.cmds button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}.cmds button:hover b{color:var(--blue)}.cmds b{font-weight:600}.cmds span{color:var(--mut);text-align:right}
+.note{color:var(--mut);font-size:12.5px;margin:0 0 8px}
+</style></head><body><div class="drag"></div>
+<aside><h1>Eiliq</h1><p>Ish stolingizda yashaydigan kichkina robot.</p><img src="../assets/hero.png" alt=""><div class="ear"><button class="mic" id="mic"></button><div class="said" id="said"></div></div></aside>
+<main>
+<section><h2>Xulqi</h2>
+<div class="row"><div>Til / Language<small>Yozuvlar va ovozli buyruqlar tili</small></div><div class="seg" data-k="lang" style="flex:none"><button data-v="uz">Oʻzbekcha</button><button data-v="en">English</button></div></div>
+<div class="row"><div>Shoʻxligi</div><div class="seg" data-k="mood" style="flex:none"><button data-v="calm">Tinch</button><button data-v="normal">Oʻrtacha</button><button data-v="playful">Shoʻx</button></div></div>
+<div class="row"><div>Boʻyi</div><div class="seg" data-k="size" style="flex:none"><button data-v="s">Kichik</button><button data-v="m">Oʻrta</button><button data-v="l">Katta</button></div></div>
+<div class="row"><div>Ovozi<small>Elektron 4 va 8 bitli tovushlar</small></div><input type="range" id="volume" min="5" max="100" aria-label="Ovoz balandligi"><label class="sw"><input type="checkbox" data-c="sound" aria-label="Ovozi"><span></span></label></div>
+<div class="row"><div>Bildirishnomani koʻrsatsin<small id="acc" data-dyn>Xabar kelsa, ilova yoniga borib barmogʻi bilan koʻrsatadi</small></div><label class="sw"><input type="checkbox" data-c="notify" aria-label="Bildirishnoma"><span></span></label></div>
+<div class="row"><div>Musiqaga raqs tushsin<small>Temp va janrni eshitib aniqlaydi, mos raqs tanlaydi</small></div><label class="sw"><input type="checkbox" data-c="music" aria-label="Musiqa"><span></span></label></div>
+<div class="row"><div>Buyruqdan oldin ismini kutsin<small>Oʻchirilsa, “Eylik” demasdan ham buyruq qabul qiladi</small></div><label class="sw"><input type="checkbox" data-c="wake" aria-label="Ismini kutish"><span></span></label></div>
+<div class="row"><div>Kompyuter bilan birga yoqilsin</div><label class="sw"><input type="checkbox" data-c="autostart" aria-label="Avtomatik yoqish"><span></span></label></div>
+</section>
+<section><h2>Buyruqlar</h2><p class="note" id="note">“Eylik” deb chaqiring va buyruqni ayting. Ustiga ikki marta bosish yoki Ctrl+Alt+E ham tinglatadi. Roʻyxatdan bosib ham sinash mumkin.</p><div class="cmds" id="cmds"></div></section>
+</main><script src="panel.js"></script></body></html>

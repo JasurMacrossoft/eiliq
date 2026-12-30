@@ -1,0 +1,14 @@
+<!doctype html><style>body{margin:0;background:#00f0ff}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {makeRobot,lights,refPose} from '../renderer/robot.js';
+const q=new URLSearchParams(location.search);
+const N=q.get('bg')==='none';if(N)document.body.style.background=document.documentElement.style.background='transparent';const R=new THREE.WebGLRenderer({antialias:true,alpha:N,preserveDrawingBuffer:true});R.setSize(966,966);N?R.setClearColor(0,0):R.setClearColor(0x00f0ff);R.setPixelRatio(+(q.get('px')||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.VSMShadowMap;document.body.append(R.domElement);
+const S=new THREE.Scene();lights(S);const r=makeRobot();S.add(r.root);refPose(r);
+if(q.get('yaw'))r.root.rotation.y=+q.get('yaw');
+r.face.u.uA.value=r.face.u.uB.value=+(q.get('eye')||0);
+if(q.get('text')){r.face.u.uText.value=1;r.face.u.uEyes.value=0;r.face.draw('x',(c,w,h)=>{c.font='700 190px "Segoe UI"';c.textAlign='center';c.textBaseline='middle';c.fillText(q.get('text'),w/2,h/2)})}
+const D=55,cam=new THREE.PerspectiveCamera(2*Math.atan(9.66/D)*180/Math.PI,1,1,200);
+if(q.get('head')){r.torso.children.forEach(c=>{if(c!==r.neck)c.visible=false});cam.fov=2*Math.atan(5.6/D)*180/Math.PI;cam.updateProjectionMatrix();cam.position.set(0,.45,D);cam.lookAt(0,.45,0)}else cam.position.set(.21,-2.26,D);if(!q.get('head'))cam.lookAt(.21,-2.26,0);
+R.render(S,cam);R.render(S,cam);window.PNG=R.domElement.toDataURL();
+</script>

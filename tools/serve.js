@@ -1,0 +1,4 @@
+// npm run demo - serves the web demo on http://127.0.0.1:8080
+const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.resolve(__dirname, '..');
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp' };
+http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (f.endsWith(path.sep)) f += 'index.html'; if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(8080, '127.0.0.1', () => console.log('http://127.0.0.1:8080'));

@@ -1,0 +1,72 @@
+{
+  "name": "eiliq",
+  "productName": "Eiliq",
+  "version": "1.1.0",
+  "description": "A little 3D robot that lives on your Windows desktop and dances to your music",
+  "main": "main.js",
+  "author": "Jasurbek Nurgiljonov",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "onnxruntime-web": "^1.31.1",
+    "three": "^0.188.0",
+    "vosk-browser": "^0.0.8"
+  },
+  "scripts": {
+    "setup": "node tools/setup.js",
+    "start": "electron .",
+    "helper": "dotnet build helper/helper.csproj -c Release -o helper/out",
+    "dist": "electron-builder --win nsis",
+    "demo": "node tools/serve.js"
+  },
+  "build": {
+    "appId": "uz.eiliq.desktop",
+    "productName": "Eiliq",
+    "copyright": "Jasurbek Nurgiljonov",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**",
+      "vendor/**",
+      "assets/*.png",
+      "assets/*.ico",
+      "THIRD-PARTY.txt",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "extraResources": [
+      {
+        "from": "helper/out",
+        "to": "helper",
+        "filter": [
+          "*.exe",
+          "*.config",
+          "*.dll"
+        ]
+      }
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico",
+      "artifactName": "Eiliq-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Eiliq",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "repository": "github:JasurMacrossoft/eiliq",
+  "homepage": "https://jasurmacrossoft.github.io/eiliq/"
+}

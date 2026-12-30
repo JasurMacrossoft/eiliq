@@ -1,0 +1,88 @@
+<p align="center"><a href="https://jasurmacrossoft.github.io/eiliq/"><img src="media/hero.webp" width="100%" alt="Eiliq, a small white robot with glowing blue eyes, dancing on top of its own name"></a></p>
+
+<h3 align="center">A little 3D robot that lives on your Windows desktop.<br>It hears your music, finds the beat and dances.</h3>
+
+<p align="center"><a href="https://jasurmacrossoft.github.io/eiliq/"><b>Play with it in your browser</b></a> &nbsp;·&nbsp; <a href="https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-Setup.exe"><b>Download for Windows</b></a> &nbsp;·&nbsp; <a href="https://github.com/JasurMacrossoft/eiliq/raw/main/media/trailer.mp4">Watch the trailer (sound on)</a></p>
+
+## It dances to whatever you play
+
+![Six robots doing six dances on the same beat: Passinho do Jamal, Lazgi, Griddy, Floss, Gangnam Style and Headbang](media/wall6.webp)
+
+Put on a song in any player. Eiliq listens to your speakers, works out the tempo and the genre, and picks one of 24 dances that fits. Every move is locked to the beat of the real song. Now and then its face turns into a live visualiser.
+
+![Close-up of the robot dancing while its visor shows a sound wave](media/party.webp)
+
+## Your windows are its playground
+
+![The robot jumps from one window to another and chases a butterfly](media/desk.webp)
+
+It walks along title bars, jumps between windows, plays ball, chases butterflies, peeks from behind the edge of the screen and falls asleep when you leave. Move a window and it rides along. Pet it, poke it, throw it. Poke it too much and it gets angry.
+
+## It points at whoever is calling you
+
+![A message arrives, the robot runs to the app icon and points at it](media/notify.webp)
+
+When an app sends a notification, Eiliq runs over and points at its icon. Click the robot to open the app.
+
+## It has feelings about this
+
+![Eight faces: happy, surprised, in love, starstruck, angry, sleepy, dizzy and confused](media/faces.webp)
+
+It cannot talk. It chirps, giggles, purrs and snores in 4 and 8 bit sounds that are synthesised on the fly.
+
+## Talk to it, in English or Uzbek
+
+Right-click the robot, turn on the microphone and say:
+
+| Say | It does |
+| --- | --- |
+| “Hey robot, dance” / “do the Jamal” | dances |
+| “Hey robot, come here” / “follow me” / “go hide” | moves around |
+| “Hey robot, what song is this” | shows the genre and tempo |
+| “Hey robot, set a timer for five minutes” | counts down on its face |
+| “Hey robot, next song” / “volume up” | controls your music |
+| “Hey robot, take a screenshot” / “open the browser” / “lock the computer” | helps out |
+
+You can also call it “Eiliq”. In Uzbek: “Eylik, raqsga tush”. A double click or `Ctrl+Alt+E` makes it listen too.
+
+## Private by design
+
+Speech, tempo and genre are all recognised on your computer. No audio is uploaded and there is no account. For notifications it uses the name of the app, never the text of the message. The microphone is off until you turn it on.
+
+## Install
+
+[Download Eiliq-Setup.exe](https://github.com/JasurMacrossoft/eiliq/releases/latest/download/Eiliq-Setup.exe) and run it. Windows 10 or 11, 64-bit. The installer is not code-signed, so SmartScreen may show a warning: choose **More info**, then **Run anyway**. Eiliq starts with Windows; you can switch that off in its settings.
+
+## Good to know
+
+- Genre detection is a guess and is sometimes wrong. Brazilian funk is recognised from the track title only.
+- Voice commands have been tested with synthetic voices, not yet with many real people. If it mishears you, please open an issue.
+- It uses roughly 16% of one CPU core while awake on the machine it was built on.
+
+## Build it yourself
+
+You need Node.js 22+ and the .NET SDK.
+
+```sh
+git clone https://github.com/JasurMacrossoft/eiliq && cd eiliq
+npm install
+npm run setup    # downloads the offline speech models, about 90 MB
+npm run helper   # builds the small Windows helper
+npm start
+npm run dist     # makes the installer
+npm run demo     # the browser version, on http://127.0.0.1:8080
+```
+
+| | |
+| --- | --- |
+| `renderer/robot.js`, `face.js` | the 3D model and the visor shader, all procedural |
+| `renderer/pet.js` | behaviour, physics, moods |
+| `renderer/dances.js` | the dances, each one a function of the beat |
+| `renderer/music.js` | tempo tracking and genre |
+| `renderer/commands.js` | voice commands; add your language here |
+| `helper/` | C# helper: windows, notifications, speaker audio |
+| `web/`, `index.html` | the browser demo |
+
+Built with Electron, three.js, Vosk, YAMNet and ONNX Runtime. Licences are in [THIRD-PARTY.txt](THIRD-PARTY.txt).
+
+The clips above are the real app code running on a drawn desktop. Eiliq is a fan-made project and is not affiliated with Energize Lab or its Eilik robot.

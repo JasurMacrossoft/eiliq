@@ -1,0 +1,12 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><title>Eiliq</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' blob: 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; worker-src 'self' blob:">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;user-select:none;cursor:default}
+canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+body.grab{cursor:grab}body.grabbing{cursor:grabbing}body.link{cursor:pointer}
+#chip{position:absolute;left:50%;top:0;transform:translate(-50%,6px) scale(.6);opacity:0;display:flex;align-items:center;gap:7px;max-width:88%;box-sizing:border-box;padding:5px 11px 5px 6px;border-radius:15px;font:600 12.5px/1.25 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#e9fdff;background:linear-gradient(#0b2fae,#071f7e);box-shadow:inset 0 0 0 1.5px #1fd8ff,0 0 14px #12b6ff88;transition:transform .32s cubic-bezier(.3,1.6,.5,1),opacity .18s;pointer-events:none;white-space:nowrap}
+#chip.on{opacity:1;transform:translate(-50%,6px)}
+#chip img{width:22px;height:22px;object-fit:contain;border-radius:5px;flex:none}#chip b{overflow:hidden;text-overflow:ellipsis;font-weight:600}#chip i{font-style:normal;background:#1fd8ff;color:#04145c;border-radius:9px;padding:0 6px;font-weight:700}
+#chip.text{padding:5px 12px}
+</style><script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script></head>
+<body><div id="chip"></div><script type="module" src="pet.js"></script></body></html>
